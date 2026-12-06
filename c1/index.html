@@ -147,6 +147,17 @@ h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02e
 .mas.lg{width:120px;height:120px}
 .mas.lg.yay{animation:jump .7s ease-out 3}
 .pbtn.alt{background:var(--card);color:var(--ink)}
+.stkc{white-space:nowrap}
+.got{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;font-size:clamp(18px,2.6vw,24px);margin:0}
+.got .e{font-size:clamp(44px,7vw,60px);line-height:1;animation:pop .6s 2}
+.got .x{width:100%;font-size:.8em;opacity:.85}
+.stkb{margin:12px 0 14px;border-top:2px dashed var(--soft);padding-top:10px}
+.stkb h4{margin:0 0 8px;font-size:17px;font-weight:400}
+.sgrid{max-width:560px;display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.sgrid i{aspect-ratio:1;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-style:normal;font-size:clamp(15px,2.6vw,24px)}
+.bdg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bdg span{border:2px solid var(--edge);border-radius:999px;padding:2px 10px;font-size:15px;background:var(--card)}
+.bdg span.off{opacity:.35;border-style:dashed}
 @keyframes bob{50%{transform:translateY(-3px)}}
 @keyframes jump{30%{transform:translateY(-18px) scale(1.08)}60%{transform:translateY(0) scale(.97)}}
 @keyframes tilt{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
@@ -170,6 +181,7 @@ h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02e
         <button data-s="m" aria-pressed="false">수학</button>
         <button data-s="k" aria-pressed="false">한글</button>
       </div>
+      <button class="pbtn alt stkc" id="stkb" aria-label="연속 학습일과 스티커"></button>
       <button class="pbtn alt" id="sbtn" aria-pressed="true">소리 켬</button>
       <button class="pbtn" id="pbtn">보호자</button>
     </div>
@@ -275,22 +287,46 @@ const store=()=>{try{localStorage.setItem('study-best',JSON.stringify(best));loc
 const wlist=()=>WR[`${S.w}-${S.s}`]||(WR[`${S.w}-${S.s}`]=[]);
 const addWrong=q=>{const L=wlist();L.push({...q,id:Date.now().toString(36)+r(100,999),u:q.u??S.l});if(L.length>30)L.shift();store()};
 const dropWrong=q=>{WR[`${S.w}-${S.s}`]=wlist().filter(x=>x.id!==q.id);store()};
-function startReview(){S.qs=shuf([...wlist()]).slice(0,10).map(q=>q.choices?{...q,choices:shuf([...q.choices])}:{...q});S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.rv=true;S.dy=false;busy=false;render()}
+function startReview(){S.qs=shuf([...wlist()]).slice(0,10).map(q=>q.choices?{...q,choices:shuf([...q.choices])}:{...q});S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.got=null;S.rv=true;S.dy=false;busy=false;render()}
 let DAILY={};try{DAILY=JSON.parse(localStorage.getItem('study-daily'))||{}}catch(e){}
 const dayKey=()=>`${S.w}-${S.s}`,todayStr=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const dailyDone=()=>DAILY[dayKey()]?.date===todayStr();
+/* ---- 연속 학습일과 스티커: 오늘의 문제를 끝내거나 별 7개 이상이면 스티커 1개 (하루 최대 5개) ---- */
+const STK_SET=['🐰','🐻','🦊','🐼','🐥','🐳','🦄','🐯','🐨','🐸','🍎','🍓','🍩','🌈','🌟','🚀'],STK_BOARD=20,STK_DAY=5,BADGE=[3,7,14,30,50,100];
+let STK={};try{STK=JSON.parse(localStorage.getItem('study-stk'))||{}}catch(e){}
+const stkOf=w=>STK[w]||(STK[w]={n:0,day:'',today:0,list:[],bs:0});
+const dstr=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function streakOf(w,L){if(!L){try{L=JSON.parse(localStorage.getItem('study-log'))||[]}catch(e){L=[]}}
+  const set=new Set(L.filter(x=>x.w===w).map(x=>x.date)),d=new Date();let k=0;if(!set.has(dstr(d)))d.setDate(d.getDate()-1);while(set.has(dstr(d))){k++;d.setDate(d.getDate()-1)}return k}
+function earnSticker(){
+  const t=stkOf(S.w),td=todayStr(),sk=streakOf(S.w),nb=BADGE.filter(b=>sk>=b&&(t.bs||0)<b).pop();t.bs=Math.max(t.bs||0,sk);
+  if(t.day!==td){t.day=td;t.today=0}
+  let g={sk,nb,why:''};
+  if(!(S.dy||S.stars>=7))g.why='low';else if(t.today>=STK_DAY)g.why='cap';
+  else{const e=STK_SET[Math.floor(Math.random()*STK_SET.length)];t.n++;t.today++;t.list.push(e);if(t.list.length>STK_BOARD)t.list=t.list.slice(-STK_BOARD);g.e=e;g.n=t.n;g.full=t.n%STK_BOARD===0}
+  try{localStorage.setItem('study-stk',JSON.stringify(STK))}catch(e){}
+  return g;
+}
+function stkEnd(){const g=S.got;if(!g)return'';const b=$('end').querySelector('.btns');if(!b)return;
+  const top=g.e?`<span class="e">${g.e}</span><span>스티커 받았어요! (${g.n}번째)</span>`:g.why==='cap'?`<span>오늘 스티커는 다 모았어요 (${STK_DAY}개) 내일 또 만나요!</span>`:`<span>별 7개 넘으면 스티커를 받아요</span>`;
+  const x=[g.sk?`🔥 ${g.sk}일 연속 공부 중`:'',g.nb?`🏅 ${g.nb}일 연속 배지!`:'',g.full?'🎉 스티커판 완성!':''].filter(Boolean).join(' · ');
+  b.insertAdjacentHTML('beforebegin',`<p class="got">${top}${x?`<span class="x">${x}</span>`:''}</p>`)}
+function updChip(){const c=$('stkb');if(!c)return;const t=stkOf(S.w),sk=streakOf(S.w);c.textContent=`🔥 ${sk}일 · ⭐ 스티커 ${t.n}`}
+function stkBoard(w){const t=STK[w]||{n:0,list:[],bs:0},k=t.n%STK_BOARD||(t.n?STK_BOARD:0),cur=t.list.slice(-k);
+  return`<div class="stkb"><h4>스티커판 ${k}/${STK_BOARD}${t.n>=STK_BOARD?` · 완성한 판 ${Math.floor(t.n/STK_BOARD)}개`:''} · 모은 스티커 ${t.n}개</h4><div class="sgrid">${Array.from({length:STK_BOARD},(_,i)=>`<i>${cur[i]||''}</i>`).join('')}</div>
+  <div class="bdg">${BADGE.map(b=>`<span class="${(t.bs||0)>=b?'':'off'}">🏅 ${b}일 연속</span>`).join('')}</div></div>`}
 function startDaily(){
   const L=CUR[S.w][S.s];RND=seeded(`${todayStr()}|${S.w}|${S.s}`);
   const seen=new Set(),qs=Array.from({length:10},(_,i)=>{const u=i%L.length;let q;for(let k=0;k<12;k++){q={...G[L[u][1]](),u};if(!seen.has(qKey(q)))break}seen.add(qKey(q));return q}).sort((a,b)=>a.u-b.u);
   RND=Math.random;
-  S.qs=qs;S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.rv=false;S.dy=true;busy=false;store();render();
+  S.qs=qs;S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.got=null;S.rv=false;S.dy=true;busy=false;store();render();
 }
 const unit=()=>CUR[S.w][S.s][S.l];
 let busy=false,lastSaid='';
 
 const qKey=q=>[q.eq,q.t,q.e,q.ans,q.a,q.b,q.h,q.m].join('|');
 function uniqGen(g,n){const out=[],seen=new Set();for(let k=0;out.length<n&&k<n*12;k++){const q=g();if(seen.has(qKey(q)))continue;seen.add(qKey(q));out.push(q)}while(out.length<n)out.push(g());return out}
-function newRound(){S.qs=uniqGen(()=>G[unit()[1]](),10);S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.rv=false;S.dy=false;busy=false;store();render()}
+function newRound(){S.qs=uniqGen(()=>G[unit()[1]](),10);S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.got=null;S.rv=false;S.dy=false;busy=false;store();render()}
 
 /* ---- 그림 ---- */
 function frames(cells){
@@ -362,7 +398,8 @@ function render(){
   $('goal').textContent=S.dy?'오늘의 문제: 모든 단계에서 골고루 10문제. 날짜가 바뀌면 새 문제가 나와요.':S.rv?'전에 틀린 문제를 다시 풀어요. 처음에 바로 맞히면 오답 노트에서 빠져요.':'배우는 것: '+unit()[3];
   $('prog').innerHTML=Array.from({length:S.qs.length},(_,i)=>`<i class="${S.res[i]===1?'ok':S.res[i]===2?'re':S.res[i]===0?'miss':i===S.i&&!S.done?'now':''}"></i>`).join('');
   $('eq').hidden=$('figbox').hidden=$('talk').hidden=S.done;$('end').hidden=!S.done;
-  if(S.done){updSay();renderEnd();$('end').insertAdjacentHTML('afterbegin',`<div class="mas lg ${S.stars>=7?'yay':'cheer'}">${$('mas').innerHTML}</div>`);$('pad').innerHTML='';return}
+  updChip();
+  if(S.done){updSay();renderEnd();stkEnd();$('end').insertAdjacentHTML('afterbegin',`<div class="mas lg ${S.stars>=7?'yay':'cheer'}">${$('mas').innerHTML}</div>`);$('pad').innerHTML='';return}
   const q=S.qs[S.i];
   $('eq').className=q.ask?'eq ask':'eq';
   $('eq').innerHTML=q.eq+(q.type==='num'?' <b id="slot"></b>':'');
@@ -404,7 +441,7 @@ function renderEnd(){
 function setSlot(cls){const s=$('slot');if(!s)return;s.textContent=S.cur||'?';if(cls){s.classList.remove(cls);void s.offsetWidth;s.classList.add(cls)}}
 function next(){
   S.i++;S.cur='';S.tries=0;busy=false;mascot('');
-  if(S.i>=S.qs.length){S.done=true;play('end');logRound();if(S.dy){DAILY[dayKey()]={date:todayStr(),stars:Math.max(dailyDone()?DAILY[dayKey()].stars:0,S.stars)};try{localStorage.setItem('study-daily',JSON.stringify(DAILY))}catch(e){}}
+  if(S.i>=S.qs.length){S.done=true;play('end');logRound();S.got=earnSticker();if(S.dy){DAILY[dayKey()]={date:todayStr(),stars:Math.max(dailyDone()?DAILY[dayKey()].stars:0,S.stars)};try{localStorage.setItem('study-daily',JSON.stringify(DAILY))}catch(e){}}
   if(S.rv||S.dy){render();return}const key=`${S.w}-${S.s}-${S.l}`;best[key]=Math.max(best[key]??0,S.stars);store()}
   render();
 }
@@ -535,12 +572,13 @@ function renderParent(){
   $('kids').innerHTML=(LOCK?[LOCK]:['c1','y7']).map(w=>{
     const L=LOGS.filter(x=>x.w===w),T=L.filter(x=>x.date===td);
     const probs=T.reduce((a,x)=>a+(+x.total||0),0),st=T.reduce((a,x)=>a+(+x.stars||0),0),min=Math.round(T.reduce((a,x)=>a+(+x.dur||0),0)/60);
-    const set=new Set(L.map(x=>x.date));let streak=0;const d=new Date(today);if(!set.has(td))d.setDate(d.getDate()-1);while(set.has(ymd(d))){streak++;d.setDate(d.getDate()-1)}
+    const streak=streakOf(w,L);
     const cnt=days.map(dd=>L.filter(x=>x.date===ymd(dd)).length),mx=Math.max(1,...cnt);
     const bySub=['m','k'].map(s=>`${SUB[s]} ${T.filter(x=>x.s===s).length}판`).join(' · ');
     return`<article class="kid"><h3>${esc(NAME[w])}</h3>
       <div class="today"><b>${T.length}판</b><span>${T.length?esc(bySub):'오늘은 아직 안 했어요'}</span></div>
       <div class="figs"><div><small>푼 문제</small><strong>${probs}</strong></div><div><small>바로 맞힘</small><strong>${probs?Math.round(st/probs*100)+'%':'–'}</strong></div><div><small>공부 시간</small><strong>${min}분</strong></div><div><small>연속 학습</small><strong>${streak}일</strong></div></div>
+      ${stkBoard(w)}
       <div class="week" aria-label="최근 7일 판 수">${days.map((dd,i)=>`<div class="${cnt[i]?'':'z'}"><span>${cnt[i]||''}</span><i style="height:${cnt[i]/mx*70}%"></i><span class="${i===6?'td':''}">${DAYS[dd.getDay()]}</span></div>`).join('')}</div>
       <div class="prg">${['m','k'].map(sb=>`<div><h4>${SUB[sb]} 단원 진도</h4>${CUR[w][sb].map((u,i)=>{const v=best[`${w}-${sb}-${i}`];const st=v==null?'시작 전':v>=7?'통과':'연습 중';return`<div class="u ${v==null?'no':v>=7?'pass':'go'}"><span class="n">${esc(u[0])}<small>${esc(u[2])}</small></span><span class="bar"><i style="width:${(v??0)*10}%"></i></span><span class="v">${v==null?'–':`★${v}`} ${st}</span></div>`}).join('')}</div>`).join('')}</div>
     </article>`}).join('');
@@ -555,6 +593,7 @@ function showParent(){
   document.body.classList.toggle('pv',on);$('parent').hidden=!on;$('pbtn').textContent=on?'공부하기로':LOCK?'학습 기록':'보호자';
   if(on)renderParent();
 }
+$('stkb').addEventListener('click',()=>{location.hash='parent';showParent()});
 $('pbtn').addEventListener('click',()=>{location.hash=location.hash==='#parent'?'':'parent';showParent()});
 window.addEventListener('hashchange',showParent);
 if(LOCK)$('pvh').textContent='나의 학습 기록';
