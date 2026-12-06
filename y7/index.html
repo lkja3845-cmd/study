@@ -442,15 +442,26 @@ function logRound(){
   if(dbState==='none'){LOGS=loadLocal();if(!$('parent').hidden)renderParent()}
   saveQ();flush();
 }
+/* ---- 보호자 구글 시트로 보내기 (설치용 앱 전용, 빌드 때 주소가 들어감) ---- */
+const SHEET_URL="https://script.google.com/macros/s/AKfycbw8VTCBG047KOs-QSj2Rf7FrA08DIsimZphbEbuwJIBc3FRx3alaG9PudHtaGV27urozw/exec",SHEET_TOKEN="q970KMhgD3P3fZ3x";
+let sheetState=SHEET_URL?'wait':'off';
+const sheetRow=p=>{const t=new Date(+p.at);return{token:SHEET_TOKEN,id:p.id,when:`${p.date} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`,date:p.date,name:(NAME[p.w]||p.w).split(' ·')[0],subj:SUB[p.s]||p.s,unit:p.unit,kind:p.unit==='오늘의 문제'?'오늘의 문제':p.rv?'오답 노트':'단계 연습',stars:p.stars,total:p.total,min:Math.max(1,Math.round((+p.dur||0)/60)),miss:(p.miss||[]).map(z=>`${z.q} → 처음 ${z.f}, 정답 ${z.a}${z.re?'(재도전 성공)':''}`).join(' / '),left:p.left??0}};
+async function flushSheet(){
+  if(!SHEET_URL||flushing||!pending.length){syncNote();return}flushing=true;
+  try{while(pending.length){await fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(sheetRow(pending[0]))});pending.shift();saveQ()}sheetState='ok'}
+  catch(e){sheetState='err'}
+  flushing=false;syncNote();
+}
 async function flush(){
-  if(!db||flushing){syncNote();return}flushing=true;
+  if(!db){flushSheet();return}
+  if(flushing){syncNote();return}flushing=true;
   try{while(pending.length){const p=pending[0];await db.collection('logs').doc(p.id).set(p);pending.shift();saveQ()}dbState='ok'}
   catch(e){dbState='err'}
   flushing=false;syncNote();
 }
 function syncNote(){
   const t=dbState==='ok'||dbState==='wait'&&db?(pending.length?`보호자 화면으로 보내는 중(${pending.length}판).`:'학습 기록은 보호자 화면으로 저장돼요.')
-    :dbState==='none'&&LOCK?'학습 기록은 이 태블릿에 저장돼요.':dbState==='none'?`로그인하지 않은 화면이라 학습 기록이 이 기기에만 남아요${pending.length?`(${pending.length}판 대기)`:''}.`
+    :dbState==='none'&&LOCK&&SHEET_URL?(sheetState==='err'?`인터넷이 연결되면 보호자 시트로 보낼게요(${pending.length}판 대기).`:pending.length?`보호자 시트로 보내는 중(${pending.length}판).`:'학습 기록은 이 태블릿과 보호자 시트에 저장돼요.'):dbState==='none'&&LOCK?'학습 기록은 이 태블릿에 저장돼요.':dbState==='none'?`로그인하지 않은 화면이라 학습 기록이 이 기기에만 남아요${pending.length?`(${pending.length}판 대기)`:''}.`
     :dbState==='err'?`학습 기록을 보내지 못했어요. 다음 판이 끝날 때 다시 보내요(${pending.length}판 대기).`:'';
   $('syncNote').textContent=t;
 }
@@ -492,7 +503,7 @@ if(LOCK)$('pvh').textContent='나의 학습 기록';
 showParent();syncNote();
 (async()=>{
   try{db=await window.claude?.use?.('db')}catch(e){db=null}
-  if(!db){dbState='none';LOGS=loadLocal();syncNote();renderParent();return}
+  if(!db){dbState='none';LOGS=loadLocal();flushSheet();window.addEventListener('online',flushSheet);renderParent();return}
   flush();
   const tm=setTimeout(()=>{if(!LOGS){dbState='slow';renderParent()}},10000);
   db.collection('logs').orderBy('at','desc').limit(500).onSnapshot(snap=>{
