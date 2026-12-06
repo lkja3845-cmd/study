@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ko" data-who="c1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수아 공부방</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="수아 공부방">
+<meta name="theme-color" content="#ffd23f">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday play for a first-grader and a 6-year-old: bright, chunky, friendly
+   IDEA a wooden toy learning board with a chunky answer pad beside it
+   PICTURE each problem drawn: ten-frames, base-ten blocks, a clock face, letter tiles, picture cards
+   COLOUR sunflower ground, cream card, apple red, leaf green, block blue; plum at night
+   TYPE Jua for everything
+   LAYOUT laptop: board left 60%, answer pad right; phone: title, board, pad stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#2a1838);--ink:light-dark(#2b1a0e,#fff4d6);--card:light-dark(#fffaf0,#3b2550);--edge:light-dark(#2b1a0e,#140a1c);--soft:light-dark(#f3e6c8,#4c3266);--red:#e63b2e;--grn:#2fa84f;--blu:#2f6fe0;--org:#ff8a1f}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.pbtn{border:3px solid var(--edge);background:var(--ink);color:var(--card);border-radius:999px;padding:6px 16px;min-height:44px;font-size:17px}
+body.pv .lv,body.pv .goal,body.pv .play,body.pv .tgl .seg{display:none}
+.pv-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin:16px 0 12px}
+.pv-h h2{margin:0;font-size:clamp(28px,4vw,38px);font-weight:400;line-height:1.05}
+#sync{margin:0;font-size:15px}
+.kids{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.kid{background:var(--card);border:3px solid var(--edge);border-radius:24px;box-shadow:0 6px 0 var(--edge);padding:16px 18px}
+.kid h3{margin:0 0 4px;font-size:22px;font-weight:400}
+.today{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.today b{font-size:clamp(44px,8vw,60px);font-weight:400;line-height:1}
+.today span{font-size:18px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:8px;margin:12px 0}
+.figs div{background:var(--soft);border-radius:14px;padding:8px 10px}
+.figs small{display:block;font-size:14px;opacity:.8}
+.figs strong{font-size:24px;font-weight:400;white-space:nowrap}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:110px;margin-top:6px}
+.week div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:14px}
+.week i{display:block;width:70%;max-width:34px;background:var(--grn);border-radius:6px 6px 2px 2px;min-height:3px}
+.week .z i{background:var(--soft)}
+.week .td{font-weight:700;text-decoration:underline}
+.recent{background:var(--card);border:3px solid var(--edge);border-radius:24px;padding:6px 16px;margin-top:18px}
+.recent h3{font-size:22px;font-weight:400;margin:10px 0 4px}
+.row{border-top:2px dashed var(--soft);padding:10px 0}
+.row .t{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.row .sc{margin-left:auto;white-space:nowrap}
+.row ul{margin:6px 0 0;padding-left:20px;font-size:15px}
+.row .ret{color:var(--org)}
+.row .bad{color:var(--red)}
+.empty{padding:16px 0;font-size:17px}
+.prg{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:14px;border-top:2px dashed var(--soft);padding-top:10px}
+.prg h4{margin:0 0 6px;font-size:18px;font-weight:400}
+.u{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;font-size:15px}
+.u .n small{display:block;font-size:13px;opacity:.75}
+.u .bar{height:10px;background:var(--soft);border-radius:6px;overflow:hidden}
+.u .bar i{display:block;height:100%;background:var(--org)}
+.u.pass .bar i{background:var(--grn)}
+.u .v{white-space:nowrap;font-size:14px}
+.u.pass .v{color:var(--grn)}
+.u.no{opacity:.6}
+
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid var(--blu);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:14px max(16px,4vw) 20px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;font-weight:400}
+.tgl{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:flex;gap:4px;background:var(--card);border:3px solid var(--edge);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;border-radius:999px;padding:6px 14px;min-height:44px;font-size:17px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+#subj button[aria-pressed=true]{background:var(--blu)}
+.lv{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.lv button{border:3px solid var(--edge);background:var(--card);border-radius:16px;padding:5px 12px;min-height:44px;font-size:17px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.lv button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.lv small{font-size:13px;opacity:.8}
+.lv button.dy{border-color:var(--grn);color:var(--grn)}
+.lv button.dy[aria-pressed=true]{background:var(--grn);color:#fff}
+.lv button.rv{border-color:var(--red);color:var(--red)}
+.lv button.rv[aria-pressed=true]{background:var(--red);color:#fff}
+.goal{margin:0 0 12px;font-size:16px}
+.play{display:grid;gap:18px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:stretch}
+.card{background:var(--card);border:3px solid var(--edge);border-radius:28px;box-shadow:0 8px 0 var(--edge);padding:16px 18px 12px;display:flex;flex-direction:column;position:relative;min-height:440px}
+.prog{display:flex;gap:6px;justify-content:center}
+.prog i{width:14px;height:14px;border-radius:50%;background:var(--soft);border:2px solid var(--edge)}
+.prog i.ok{background:var(--grn)}
+.prog i.miss{background:var(--red)}
+.prog i.re{background:var(--org)}
+.prog i.now{background:var(--bg);transform:scale(1.25)}
+.eq{text-align:center;font-size:clamp(38px,6vw,64px);line-height:1.15;margin:10px 0 4px;white-space:nowrap}
+.eq.ask{font-size:clamp(26px,4vw,40px);white-space:normal;text-wrap:balance}
+#slot{display:inline-block;min-width:1.6em;padding:0 .15em;border-bottom:6px solid var(--red);color:var(--red)}
+#slot.pop{animation:pop .45s}
+#slot.show{color:var(--grn);border-color:var(--grn)}
+.fig{position:relative;flex:1;min-height:260px}
+#pic{position:absolute;inset:0;display:grid;place-items:center}
+#pic>svg{width:100%;height:100%}
+.emo{font-size:clamp(110px,20vw,180px);line-height:1}
+.say{font-size:clamp(34px,6.5vw,60px);text-align:center;line-height:1.25;padding:0 8px;text-wrap:balance}
+.say small{display:block;font-size:20px;opacity:.75}
+.tiles{display:flex;align-items:center;gap:14px;font-size:clamp(60px,11vw,110px)}
+.tiles span{background:var(--soft);border:3px solid var(--edge);border-radius:18px;padding:0 .2em;box-shadow:0 6px 0 var(--edge)}
+.msg{text-align:center;min-height:1.5em;margin:4px 0 0;font-size:21px}
+.card.shake{animation:shake .4s}
+.end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:20px 0}
+.end h2{margin:0;font-size:clamp(34px,5vw,52px);font-weight:400;line-height:1.05}
+.stars{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;font-size:clamp(30px,5vw,44px);color:var(--soft)}
+.stars .on{color:var(--org)}
+.end .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.big{border:3px solid var(--edge);border-radius:18px;padding:10px 22px;min-height:52px;font-size:20px;background:var(--grn);color:#fff;box-shadow:0 5px 0 var(--edge)}
+.big.alt{background:var(--card);color:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-content:start}
+.pad.ch{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.pad button{border:3px solid var(--edge);border-radius:20px;background:var(--card);min-height:clamp(56px,10vh,88px);font-size:clamp(28px,4vw,40px);box-shadow:0 6px 0 var(--edge);transition:transform .06s}
+.pad.ch button{font-size:clamp(24px,3.4vw,34px);min-height:84px;padding:6px 10px}
+.pad button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--edge)}
+.pad .ok{background:var(--grn);color:#fff;font-size:26px}
+.pad .del{background:var(--soft);font-size:26px}
+.pad button.no{opacity:.35;text-decoration:line-through}
+.pad button.yes{background:var(--grn);color:#fff}
+.note{margin:18px 0 0;font-size:14px;opacity:.85;max-width:70ch}
+@keyframes pop{40%{transform:scale(1.35)}}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@media(prefers-reduced-motion:reduce){#slot.pop,.card.shake{animation:none}}
+@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr);gap:14px}.card{min-height:0}.fig{min-height:190px}.goal{font-size:15px}.pad{gap:8px}.pad button{min-height:54px;box-shadow:0 4px 0 var(--edge)}.pad.ch button{min-height:64px}.lv{margin:10px 0 4px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>수아 공부방</h1>
+    <div class="tgl">
+      <div class="seg" id="who">
+        <button data-w="c1" aria-pressed="false">수아 · 8세</button>
+        <button data-w="y7" aria-pressed="false">지아 · 6세</button>
+      </div>
+      <div class="seg" id="subj">
+        <button data-s="m" aria-pressed="false">수학</button>
+        <button data-s="k" aria-pressed="false">한글</button>
+      </div>
+      <button class="pbtn" id="pbtn">보호자</button>
+    </div>
+  </header>
+  <nav class="lv" id="lv" aria-label="단계"></nav>
+  <p class="goal" id="goal"></p>
+  <main class="play">
+    <section class="card" id="card">
+      <div class="prog" id="prog" aria-label="진행"></div>
+      <div class="eq" id="eq"></div>
+      <div class="fig" id="figbox"><div id="pic" aria-hidden="true"></div></div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="end" id="end" hidden></div>
+    </section>
+    <section class="pad" id="pad" aria-label="답 입력"></section>
+  </main>
+  <section id="parent" hidden>
+    <div class="pv-h"><h2 id="pvh">오늘 공부했나요?</h2><p id="sync">기록을 불러오는 중…</p></div>
+    <div class="kids" id="kids"></div>
+    <div class="recent"><h3>최근 기록</h3><div id="recent"></div></div>
+  </section>
+  <p class="note"><span id="syncNote"></span> 단계 순서는 2022 개정 교육과정(초1~2 수학·국어)과 누리과정의 흐름을 따랐습니다. 단원 이름은 교과서마다 조금 다를 수 있어요. 한 판은 10문제이고, 별은 처음에 바로 맞힌 문제만 받아요(두 번째에 맞히면 주황 점). 최고 기록과 오답 노트(아이·과목별 최대 30문제)는 이 기기의 브라우저에만 저장돼요.</p>
+</div>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="ap" viewBox="0 0 40 40">
+    <path fill="currentColor" d="M20 11C8 4 1 16 5 27c3 8 9 11 15 8 6 3 12 0 15-8 4-11-3-23-15-16z"/>
+    <path fill="#000" opacity=".14" d="M20 35c6 3 12 0 15-8 2-5 1-10-1-14 1 9-4 19-14 22z"/>
+    <path d="M20 11c0-4 1-6 3-9" stroke="#6b3e1f" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path fill="#3e9a3a" d="M22 7c3-5 9-5 11-3-3 4-7 5-11 3z"/>
+    <ellipse cx="12" cy="17" rx="3.2" ry="5" fill="#fff" opacity=".5" transform="rotate(25 12 17)"/>
+  </symbol>
+</svg>
+<script>
+{
+const $=id=>document.getElementById(id);
+let RND=Math.random;
+const r=(a,b)=>a+Math.floor(RND()*(b-a+1));
+/* 날짜로 정해지는 난수: 같은 날·같은 아이·같은 과목이면 같은 문제, 날짜가 바뀌면 새 문제 */
+const seeded=str=>{let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}};
+const pick=a=>a[r(0,a.length-1)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=r(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const rep=(c,n)=>c.repeat(Math.max(0,n));
+const SIGN={'+':'+','-':'−','*':'×'};
+const opts=(ans,pool,n)=>shuf([ans,...shuf(pool.filter(x=>x!==ans)).slice(0,n-1)]);
+/* ---- 한글 도우미 ---- */
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',JONG=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ',BASIC='ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'.split('');
+const VOW=[['ㅏ',0],['ㅑ',2],['ㅓ',4],['ㅕ',6],['ㅗ',8],['ㅛ',12],['ㅜ',13],['ㅠ',17],['ㅡ',18],['ㅣ',20]];
+const syl=(c,v,j=0)=>String.fromCharCode(0xAC00+(c*21+v)*28+j);
+const dec=s=>{const x=s.charCodeAt(0)-0xAC00;return{c:Math.floor(x/588),v:Math.floor(x%588/28),j:x%28}};
+const WORDS=[['🐻','곰'],['🦆','오리'],['🐟','물고기'],['🐶','강아지'],['🌙','달'],['🍌','바나나'],['🐰','토끼'],['🦊','여우'],['🍇','포도'],['🐘','코끼리'],['🚗','자동차'],['🌳','나무'],['⭐','별'],['🦁','사자'],['🐷','돼지'],['🎈','풍선'],['🐯','호랑이'],['🦒','기린'],['🍉','수박'],['🚌','버스'],['🥕','당근'],['🦋','나비'],['🐢','거북이'],['🍅','토마토'],['🍎','사과'],['🌈','무지개'],['🐱','고양이'],['🚀','로켓'],['🥛','우유'],['🍕','피자']];
+const BAT=[['🐻','곰'],['🌙','달'],['⭐','별'],['💧','물'],['🍞','빵'],['⚽','공'],['🚪','문'],['⛰️','산'],['✋','손'],['🏠','집'],['🍚','밥'],['📕','책'],['🌰','밤'],['🦶','발'],['🍲','국']];
+const SPELL=[['같이','가치'],['놀이터','노리터'],['국어','구거'],['음악','으막'],['책상','책쌍'],['먹었어요','머거써요'],['깨끗이','깨끄시'],['맛있다','마싣따'],['신발','신빨'],['읽어요','일거요'],['옷이','오시'],['학교','학꾜'],['입학','이팍'],['좋아요','조아요'],['많이','마니'],['괜찮아','괜차나'],['숙제','숙쩨'],['해돋이','해도지'],['굳이','구지'],['밥을','바블']];
+const GYEOP=[['닭','닥','달','꼬끼오 하고 우는 동물'],['흙','흑','흘','화분에 담는 ○'],['값','갑','갓','물건을 살 때 내는 돈'],['읽다','익다','일다','책을 ○○'],['앉다','안따','안다','의자에 ○○'],['없다','업다','엇다','있다의 반대말'],['많다','만타','만다','적다의 반대말'],['넓다','널다','넙다','좁다의 반대말'],['짧다','짤다','짭다','길다의 반대말'],['밟다','발다','밥다','발로 꾹 ○○'],['여덟','여덜','여덥','일곱 다음 수'],['싫다','실타','실다','좋다의 반대말'],['삶다','삼다','살다','달걀을 끓는 물에 ○○']];
+const PUNCT=[['너는 몇 살이니','?'],['우아, 정말 멋지다','!'],['나는 학교에 갑니다','.'],['이것은 무엇일까','?'],['불이야, 빨리 피해','!'],['오늘은 비가 옵니다','.'],['어디에 가니','?'],['와, 눈이 온다','!'],['동생과 함께 놀았습니다','.'],['점심은 뭐 먹을까','?'],['앗, 뜨거워','!'],['우리 집 강아지는 귀엽습니다','.']];
+const PNAME={'.':'마침표 .','?':'물음표 ?','!':'느낌표 !'};
+const ANT=[['크다','작다'],['길다','짧다'],['많다','적다'],['넓다','좁다'],['무겁다','가볍다'],['높다','낮다'],['빠르다','느리다'],['덥다','춥다'],['밝다','어둡다'],['깨끗하다','더럽다'],['웃다','울다'],['열다','닫다'],['앞','뒤'],['위','아래'],['들어가다','나오다']];
+/* ---- 문제 만들기 ---- */
+const num=(eq,ans,k,x={})=>({type:'num',eq,ans,k,...x});
+const two=()=>RND()<.5;
+const blk=(a,b,op)=>num(`${a} ${SIGN[op]} ${b} =`,op==='+'?a+b:a-b,'blk',{a,b,op});
+const lab=(h,m)=>m?`${h}시 ${m}분`:`${h}시`;
+const G={
+  count20:()=>{const n=r(1,20);return num('사과는 모두 몇 개?',n,'fr',{cells:rep('r',n),ask:1})},
+  more:()=>{const n=r(1,10);let m=r(1,10);while(m===n)m=r(1,10);const ans=n>m?'빨간 사과':'초록 사과';return{type:'ch',eq:'어느 쪽이 더 많을까?',ask:1,k:'fr',cells:rep('r',n).padEnd(10)+rep('g',m),ans,choices:['빨간 사과','초록 사과']}},
+  split:()=>{const t=r(3,10),a=r(1,t-1);return num(`${t} = ${a} +`,t-a,'fr',{cells:rep('r',a)+rep('?',t-a),hint:'물음표 칸이 몇 개인지 세어 봐요'})},
+  add6:()=>{const a=r(1,9),b=r(1,10-a);return num(`${a} + ${b} =`,a+b,'fr',{cells:rep('r',a)+rep('g',b)})},
+  sub6:()=>{const a=r(2,10),b=r(1,a-1);return num(`${a} − ${b} =`,a-b,'fr',{cells:rep('r',a-b)+rep('x',b),hint:'X 표시한 사과는 먹었어요'})},
+  make10:()=>{const a=r(2,9),b=r(11-a,9);return num(`${a} + ${b} =`,a+b,'fr',{cells:rep('r',a)+rep('g',b),hint:`먼저 10을 채우고, 남은 사과를 더해요`})},
+  sub10:()=>{const a=r(11,18),b=r(a-9,9);return num(`${a} − ${b} =`,a-b,'fr',{cells:rep('r',a-b)+rep('x',b),hint:'10에서 빼고 남은 것을 더해 봐요'})},
+  easy2:()=>{if(two()){const at=r(1,8),bt=r(1,9-at),ao=r(0,9),bo=r(0,9-ao);return blk(at*10+ao,bt*10+bo,'+')}const at=r(2,9),bt=r(1,at-1),ao=r(0,9),bo=r(0,ao);return blk(at*10+ao,bt*10+bo,'-')},
+  carry:()=>{if(two()){const at=r(1,7),bt=r(1,8-at),ao=r(1,9),bo=r(10-ao,9);return blk(at*10+ao,bt*10+bo,'+')}const at=r(2,9),bt=r(1,at-1),ao=r(0,8),bo=r(ao+1,9);return blk(at*10+ao,bt*10+bo,'-')},
+  num3:()=>{const n=r(100,999);return num('블록이 나타내는 수는?',n,'n3',{ask:1,hint:'백 모형, 십 모형, 일 모형을 차례로 세어요'})},
+  clock:()=>{const h=r(1,12),m=two()?r(0,1)*30:r(1,11)*5,ans=lab(h,m);
+    const c=[lab(h%12+1,m),lab((h+10)%12+1,m),lab(h,(m+30)%60),m>0&&m<60?lab(m/5||12,h*5%60):null,lab(h,(m+5)%60)].filter(x=>x&&x!==ans);
+    return{type:'ch',eq:'시계가 가리키는 시각은?',ask:1,k:'clk',h,m,ans,choices:shuf([ans,...[...new Set(c)].slice(0,3)]),hint:'짧은바늘은 시, 긴바늘은 분이에요'}},
+  gugu:()=>{const a=r(2,9),b=r(1,9);return num(`${a} × ${b} =`,a*b,'mul',{a,b,hint:`${a}씩 ${b}묶음이에요`})},
+  first:()=>{const[e,w]=pick(WORDS),c=CHO[dec(w).c];return{type:'ch',eq:'무엇으로 시작할까?',ask:1,k:'emo',e,ans:c,choices:opts(c,BASIC,3),hint:`${w}의 첫소리를 소리 내어 봐요`}},
+  combine:()=>{const c=pick(BASIC),[v,vi]=pick(VOW),ci=CHO.indexOf(c),ans=syl(ci,vi);
+    const pool=[syl(ci,pick(VOW.filter(x=>x[0]!==v))[1]),syl(CHO.indexOf(pick(BASIC.filter(x=>x!==c))),vi),syl(CHO.indexOf(pick(BASIC.filter(x=>x!==c))),pick(VOW)[1])];
+    return{type:'ch',eq:'합치면 어떤 글자?',ask:1,k:'tile',t:[c,v],ans,choices:shuf([ans,...[...new Set(pool)].filter(x=>x!==ans).slice(0,2)])}},
+  batchim:()=>{const[e,w]=pick(BAT),d=dec(w),j=JONG[d.j];return{type:'ch',eq:`${syl(d.c,d.v)} + ? = 그림 낱말`,ask:1,k:'emo',e,ans:j,choices:opts(j,'ㄱㄴㄹㅁㅂㅅㅇ'.split(''),3),hint:'그림 이름을 천천히 말해 봐요'}},
+  read:()=>{const[e,w]=pick(WORDS);return{type:'ch',eq:'그림에 맞는 낱말은?',ask:1,k:'emo',e,ans:w,choices:opts(w,WORDS.map(x=>x[1]),3)}},
+  spell:()=>{const[a,b]=pick(SPELL);return{type:'ch',eq:'바르게 쓴 낱말은?',ask:1,k:'say',t:`[${b}]`,s:'이렇게 소리 나요',ans:a,choices:shuf([a,b]),hint:'소리와 글자가 다를 때가 있어요'}},
+  gyeop:()=>{const[a,b,c,cl]=pick(GYEOP);return{type:'ch',eq:'알맞은 낱말은?',ask:1,k:'say',t:cl,ans:a,choices:shuf([a,b,c]),hint:'겹받침을 찾아봐요'}},
+  punct:()=>{const[s,p]=pick(PUNCT);return{type:'ch',eq:'들어갈 문장 부호는?',ask:1,k:'say',t:`${s} □`,ans:PNAME[p],choices:Object.values(PNAME),hint:'묻는 말은 ?, 놀란 말은 !'}},
+  ant:()=>{const[a,b]=pick(ANT),f=two();const w=f?a:b,ans=f?b:a;return{type:'ch',eq:'반대말은?',ask:1,k:'say',t:w,ans,choices:opts(ans,ANT.flat().filter(x=>x!==w),3)}}
+};
+/* ---- 교육과정 지도 ---- */
+const CUR={
+  c1:{m:[['10 만들기 덧셈','make10','1-2 복습','10을 먼저 채워 받아올림이 있는 (몇)+(몇) 계산하기'],['받아내림 뺄셈','sub10','1-2 복습','(십몇)−(몇): 10에서 빼고 남은 것 더하기'],['두 자리 ±','easy2','1-2 복습','받아올림이 없는 두 자리 수 덧셈·뺄셈'],['시계 보기','clock','1-2 → 2-2','몇 시·몇 시 30분에서 몇 시 몇 분(5분 단위)까지'],['세 자리 수','num3','2-1 예습','백·십·일 자릿값으로 세 자리 수 읽기'],['받아올림·내림','carry','2-1 예습','받아올림·받아내림이 있는 두 자리 수 덧셈·뺄셈'],['곱셈구구','gugu','2-2 예습','묶어 세기에서 곱셈구구로']],
+      k:[['소리와 글자','spell','1-2 복습','소리 나는 대로가 아니라 바르게 쓰기 (연음·된소리)'],['겹받침','gyeop','1-2 복습','닭·읽다·앉다처럼 겹받침 낱말 바르게 쓰기'],['문장 부호','punct','1학년 복습','마침표·물음표·느낌표 알맞게 쓰기'],['반대말','ant','2학년 예습','반대말로 낱말 넓히기']]},
+  y7:{m:[['수 세기 20까지','count20','6~7세','10개 묶음과 낱개로 20까지 세기'],['많고 적음','more','6~7세','두 묶음 중 더 많은 쪽 찾기'],['가르기·모으기','split','7세 · 초1 준비','10 이하의 수를 두 수로 가르기 (덧셈·뺄셈의 기초)'],['더하기','add6','7세 · 초1 준비','그림을 모아 세며 10 이하 더하기'],['빼기','sub6','7세 · 초1 준비','지우고 남은 것을 세며 10 이하 빼기']],
+      k:[['첫소리 찾기','first','6~7세','낱말이 어떤 자음으로 시작하는지 알기'],['글자 만들기','combine','6~7세','자음과 모음을 합쳐 글자 만들기'],['받침 넣기','batchim','7세','받침을 넣어 낱말 완성하기'],['낱말 읽기','read','7세 · 초1 준비','그림을 보고 낱말을 읽어 고르기']]}
+};
+const PRAISE=['정답!','멋져요!','최고예요!','잘했어요!','딩동댕!'];
+let best={},saved={},WR={};
+try{best=JSON.parse(localStorage.getItem('study-best'))||{};saved=JSON.parse(localStorage.getItem('study-pos'))||{};WR=JSON.parse(localStorage.getItem('study-wrong'))||{}}catch(e){}
+const LOCK=document.documentElement.dataset.who||'';
+if(LOCK)$('who').hidden=true;
+const S={w:LOCK||saved.w||'c1',s:saved.s||'m',l:0,qs:[],i:0,cur:'',tries:0,stars:0,res:[],done:false,rv:false};
+const store=()=>{try{localStorage.setItem('study-best',JSON.stringify(best));localStorage.setItem('study-pos',JSON.stringify({w:S.w,s:S.s}));localStorage.setItem('study-wrong',JSON.stringify(WR))}catch(e){}};
+/* ---- 오답 노트: 첫 시도에 틀린 문제를 아이·과목별로 저장, 다시 풀 때 첫 시도에 맞히면 삭제 ---- */
+const wlist=()=>WR[`${S.w}-${S.s}`]||(WR[`${S.w}-${S.s}`]=[]);
+const addWrong=q=>{const L=wlist();L.push({...q,id:Date.now().toString(36)+r(100,999),u:q.u??S.l});if(L.length>30)L.shift();store()};
+const dropWrong=q=>{WR[`${S.w}-${S.s}`]=wlist().filter(x=>x.id!==q.id);store()};
+function startReview(){S.qs=shuf([...wlist()]).slice(0,10).map(q=>q.choices?{...q,choices:shuf([...q.choices])}:{...q});S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.rv=true;S.dy=false;busy=false;render()}
+let DAILY={};try{DAILY=JSON.parse(localStorage.getItem('study-daily'))||{}}catch(e){}
+const dayKey=()=>`${S.w}-${S.s}`,todayStr=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const dailyDone=()=>DAILY[dayKey()]?.date===todayStr();
+function startDaily(){
+  const L=CUR[S.w][S.s];RND=seeded(`${todayStr()}|${S.w}|${S.s}`);
+  const qs=Array.from({length:10},(_,i)=>{const u=i%L.length;return{...G[L[u][1]](),u}}).sort((a,b)=>a.u-b.u);
+  RND=Math.random;
+  S.qs=qs;S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.rv=false;S.dy=true;busy=false;store();render();
+}
+const unit=()=>CUR[S.w][S.s][S.l];
+let busy=false;
+
+function newRound(){S.qs=Array.from({length:10},G[unit()[1]]);S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.rv=false;S.dy=false;busy=false;store();render()}
+
+/* ---- 그림 ---- */
+function frames(cells){
+  const nf=cells.length>10?2:1;let s='';
+  for(let f=0;f<nf;f++)for(let i=0;i<10;i++){
+    const x=10+(i%5)*100,y=10+Math.floor(i/5)*100+f*215,c=cells[f*10+i];
+    s+=`<rect x="${x}" y="${y}" width="96" height="96" rx="14" fill="var(--soft)" stroke="var(--ink)" stroke-width="3"/>`;
+    if(c==='r'||c==='g'||c==='x')s+=`<use href="#ap" x="${x+10}" y="${y+10}" width="76" height="76" style="color:${c==='g'?'var(--grn)':'var(--red)'}" opacity="${c==='x'?.3:1}"/>`;
+    if(c==='x')s+=`<path d="M${x+20} ${y+20}L${x+76} ${y+76}M${x+76} ${y+20}L${x+20} ${y+76}" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/>`;
+    if(c==='?')s+=`<rect x="${x+12}" y="${y+12}" width="72" height="72" rx="12" fill="none" stroke="var(--blu)" stroke-width="4" stroke-dasharray="10 7"/><text x="${x+48}" y="${y+64}" font-size="44" text-anchor="middle" fill="var(--blu)" font-family="Jua,sans-serif">?</text>`;
+  }
+  return svg(`0 0 520 ${nf*215+5}`,s);
+}
+const svg=(vb,s)=>`<svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
+function group(n,col,x0,u=16,hund=false){
+  let s='',x=x0;const h=hund?Math.floor(n/100):0,t=Math.floor(n%100/10),o=n%10,top=10;
+  for(let k=0;k<h;k++){
+    const hx=x0+(k%3)*(u*10+8),hy=top+Math.floor(k/3)*(u*10+8);
+    s+=`<rect x="${hx}" y="${hy}" width="${u*10}" height="${u*10}" rx="3" fill="#8a5cf0" stroke="var(--ink)" stroke-width="2"/>`;
+    for(let q=1;q<10;q++)s+=`<path d="M${hx+q*u} ${hy}v${u*10}M${hx} ${hy+q*u}h${u*10}" stroke="var(--ink)" stroke-width="1" opacity=".35"/>`;
+  }
+  if(h)x+=Math.min(h,3)*(u*10+8)+8;
+  for(let k=0;k<t;k++){
+    s+=`<rect x="${x}" y="${top}" width="${u}" height="${u*10}" rx="3" fill="${col}" stroke="var(--ink)" stroke-width="2"/>`;
+    for(let q=1;q<10;q++)s+=`<path d="M${x} ${top+q*u}h${u}" stroke="var(--ink)" stroke-width="1" opacity=".45"/>`;
+    x+=u+6;
+  }
+  if(t&&o)x+=8;
+  for(let k=0;k<o;k++)s+=`<rect x="${x+Math.floor(k/5)*(u+5)}" y="${top+u*10-(k%5+1)*(u+4)+4}" width="${u}" height="${u}" rx="3" fill="${col}" stroke="var(--ink)" stroke-width="2"/>`;
+  if(o)x+=Math.ceil(o/5)*(u+5);
+  return[s,x-x0,h>3?Math.ceil(h/3)*(u*10+8)+12:u*10+20];
+}
+function blocks(q){
+  const[g1,w1]=group(q.a,'var(--blu)',10),ox=10+w1+20,[g2,w2]=group(q.b,'var(--org)',ox+60);
+  return svg(`0 0 ${ox+70+w2} 180`,g1+`<text x="${ox+30}" y="112" font-size="54" text-anchor="middle" fill="var(--ink)" font-family="Jua,sans-serif">${SIGN[q.op]}</text>`+g2);
+}
+function n3(q){const[s,w,h]=group(q.ans,'var(--blu)',10,12,true);return svg(`0 0 ${w+20} ${h}`,s)}
+function dots(q){
+  const sp=34;let s='';
+  for(let row=0;row<q.b;row++){
+    s+=`<rect x="6" y="${8+row*sp}" width="${q.a*sp+4}" height="${sp-4}" rx="15" fill="var(--soft)"/>`;
+    for(let c=0;c<q.a;c++)s+=`<circle cx="${23+c*sp}" cy="${23+row*sp}" r="12" fill="${row%2?'var(--org)':'var(--blu)'}" stroke="var(--ink)" stroke-width="2"/>`;
+  }
+  return svg(`0 0 ${q.a*sp+16} ${q.b*sp+16}`,s);
+}
+function clock(q){
+  let s=`<circle cx="150" cy="150" r="136" fill="var(--soft)" stroke="var(--ink)" stroke-width="8"/>`;
+  for(let i=0;i<60;i++){const a=i*6*Math.PI/180,l=i%5?8:16;s+=`<line x1="${150+Math.sin(a)*(128-l)}" y1="${150-Math.cos(a)*(128-l)}" x2="${150+Math.sin(a)*128}" y2="${150-Math.cos(a)*128}" stroke="var(--ink)" stroke-width="${i%5?2:4}"/>`}
+  for(let i=1;i<=12;i++){const a=i*30*Math.PI/180;s+=`<text x="${150+Math.sin(a)*96}" y="${150-Math.cos(a)*96+11}" font-size="30" text-anchor="middle" fill="var(--ink)" font-family="Jua,sans-serif">${i}</text>`}
+  const ha=((q.h%12)+q.m/60)*30*Math.PI/180,ma=q.m*6*Math.PI/180;
+  s+=`<line x1="150" y1="150" x2="${150+Math.sin(ha)*62}" y2="${150-Math.cos(ha)*62}" stroke="var(--red)" stroke-width="12" stroke-linecap="round"/>`;
+  s+=`<line x1="150" y1="150" x2="${150+Math.sin(ma)*104}" y2="${150-Math.cos(ma)*104}" stroke="var(--blu)" stroke-width="7" stroke-linecap="round"/><circle cx="150" cy="150" r="10" fill="var(--ink)"/>`;
+  return svg('0 0 300 300',s);
+}
+function pic(q){
+  switch(q.k){
+    case'fr':return frames(q.cells);case'blk':return blocks(q);case'n3':return n3(q);case'mul':return dots(q);case'clk':return clock(q);
+    case'emo':return`<div class="emo">${q.e}</div>`;
+    case'tile':return`<div class="tiles"><span>${q.t[0]}</span>+<span>${q.t[1]}</span></div>`;
+    case'say':return`<div class="say">${q.t}${q.s?`<small>${q.s}</small>`:''}</div>`;
+  }
+}
+
+/* ---- 화면 ---- */
+function render(){
+  for(const b of $('who').children)b.setAttribute('aria-pressed',b.dataset.w===S.w);
+  for(const b of $('subj').children)b.setAttribute('aria-pressed',b.dataset.s===S.s);
+  $('lv').innerHTML=`<button data-dy="1" class="dy" aria-pressed="${!!S.dy}">오늘의 문제<small>${dailyDone()?`끝! ★${DAILY[dayKey()].stars}`:'아직 안 했어요'}</small></button>`+CUR[S.w][S.s].map((v,i)=>{const bk=best[`${S.w}-${S.s}-${i}`];return`<button data-l="${i}" aria-pressed="${i===S.l&&!S.rv&&!S.dy}">${v[0]}<small>${v[2]}${bk!=null?` · 최고 ${bk}★`:''}</small></button>`}).join('')+(wlist().length?`<button data-rv="1" class="rv" aria-pressed="${S.rv}">오답 노트<small>${wlist().length}문제 남음</small></button>`:'');
+  $('goal').textContent=S.dy?'오늘의 문제: 모든 단계에서 골고루 10문제. 날짜가 바뀌면 새 문제가 나와요.':S.rv?'전에 틀린 문제를 다시 풀어요. 처음에 바로 맞히면 오답 노트에서 빠져요.':'배우는 것: '+unit()[3];
+  $('prog').innerHTML=Array.from({length:S.qs.length},(_,i)=>`<i class="${S.res[i]===1?'ok':S.res[i]===2?'re':S.res[i]===0?'miss':i===S.i&&!S.done?'now':''}"></i>`).join('');
+  $('eq').hidden=$('figbox').hidden=$('msg').hidden=S.done;$('end').hidden=!S.done;
+  if(S.done){renderEnd();$('pad').innerHTML='';return}
+  const q=S.qs[S.i];
+  $('eq').className=q.ask?'eq ask':'eq';
+  $('eq').innerHTML=q.eq+(q.type==='num'?' <b id="slot"></b>':'');
+  if(q.type==='num')$('slot').textContent=S.cur||'?';
+  $('pic').innerHTML=pic(q);
+  $('msg').textContent=q.k==='mul'||q.k==='fr'&&q.hint&&q.cells.includes('x')?q.hint:S.rv||S.dy?`${S.dy?'오늘의 문제':'오답 노트'} · ${CUR[S.w][S.s][q.u]?.[0]??''}`:'';
+  const pad=$('pad');
+  if(q.type==='num'){pad.className='pad';pad.innerHTML=['1','2','3','4','5','6','7','8','9','del','0','ok'].map(k=>`<button data-k="${k}" class="${k==='ok'?'ok':k==='del'?'del':''}">${k==='del'?'지우기':k==='ok'?'확인':k}</button>`).join('')}
+  else{pad.className='pad ch';pad.innerHTML=q.choices.map((c,i)=>`<button data-c="${i}">${c}</button>`).join('')}
+}
+function renderEnd(){
+  const n=wlist().length;
+  if(S.dy){
+    $('end').innerHTML=`<h2>오늘의 문제 끝! ${S.stars}개 바로 맞혔어요</h2>
+  <div class="stars">${S.qs.map((_,i)=>`<span class="${i<S.stars?'on':''}">★</span>`).join('')}</div>
+  <p>내일은 새 문제가 기다려요.</p>
+  <div class="btns">${n?`<button class="big" id="rvC" style="background:var(--red)">틀린 문제 다시 풀기 (${n})</button>`:''}<button class="big alt" id="prac">단계별 연습하기</button></div>`;
+    if(n)$('rvC').onclick=startReview;
+    $('prac').onclick=newRound;return;
+  }
+  if(S.rv){
+    $('end').innerHTML=`<h2>${S.qs.length}문제 중 ${S.stars}개 바로 맞혔어요!</h2>
+  <div class="stars">${S.qs.map((_,i)=>`<span class="${i<S.stars?'on':''}">★</span>`).join('')}</div>
+  <p>${n?`오답 노트에 ${n}문제 남았어요`:'오답 노트를 모두 비웠어요!'}</p>
+  <div class="btns">${n?`<button class="big" id="rvA">남은 오답 다시 (${n})</button>`:''}<button class="big alt" id="back">단계로 돌아가기</button></div>`;
+    if(n)$('rvA').onclick=startReview;
+    $('back').onclick=newRound;return;
+  }
+  const key=`${S.w}-${S.s}-${S.l}`,list=CUR[S.w][S.s],nxt=S.l<list.length-1;
+  $('end').innerHTML=`<h2>${S.stars}개 바로 맞혔어요!</h2>
+  <div class="stars">${Array.from({length:10},(_,i)=>`<span class="${i<S.stars?'on':''}">★</span>`).join('')}</div>
+  <p>${list[S.l][0]} 최고 기록 ${best[key]??0}★${S.stars<7?' · 7개 넘을 때까지 한 번 더 해 봐요':''}</p>
+  <div class="btns">${n?`<button class="big" id="rvB" style="background:var(--red)">틀린 문제 다시 풀기 (${n})</button>`:''}<button class="big alt" id="again">한 판 더</button>${nxt?`<button class="big" id="up">다음: ${list[S.l+1][0]}</button>`:''}</div>`;
+  $('again').onclick=newRound;
+  if(n)$('rvB').onclick=startReview;
+  if(nxt)$('up').onclick=()=>{S.l++;newRound()};
+}
+function setSlot(cls){const s=$('slot');if(!s)return;s.textContent=S.cur||'?';if(cls){s.classList.remove(cls);void s.offsetWidth;s.classList.add(cls)}}
+function next(){
+  S.i++;S.cur='';S.tries=0;busy=false;
+  if(S.i>=S.qs.length){S.done=true;logRound();if(S.dy){DAILY[dayKey()]={date:todayStr(),stars:Math.max(dailyDone()?DAILY[dayKey()].stars:0,S.stars)};try{localStorage.setItem('study-daily',JSON.stringify(DAILY))}catch(e){}}
+  if(S.rv||S.dy){render();return}const key=`${S.w}-${S.s}-${S.l}`;best[key]=Math.max(best[key]??0,S.stars);store()}
+  render();
+}
+function judge(ok,btn){
+  const q=S.qs[S.i],msg=$('msg');
+  if(ok){
+    busy=true;const first=S.tries===0;S.res[S.i]=first?1:2;if(first)S.stars++;if(S.rv&&first)dropWrong(q);
+    msg.textContent=first?pick(PRAISE)+' ★':'다시 해서 맞혔어요! 오답 노트에 담아 둘게요';
+    if(btn)btn.classList.add('yes');else setSlot('pop');
+    setTimeout(next,900);
+  }else if(++S.tries<2){
+    S.fa=S.fa||[];S.fa[S.i]=btn?q.choices[btn.dataset.c]:S.cur;if(!S.rv)addWrong(q);
+    msg.textContent='앗, 다시 해 볼까? '+(q.hint||'');
+    if(btn){btn.classList.add('no');btn.disabled=true}else{S.cur='';setSlot()}
+    const c=$('card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
+  }else{
+    busy=true;S.res[S.i]=0;msg.textContent=`정답은 ${q.ans}. 다음엔 맞힐 수 있어요!`;
+    if(btn){for(const b of $('pad').children)if(q.choices[b.dataset.c]===q.ans)b.classList.add('yes')}
+    else{S.cur=String(q.ans);setSlot();$('slot').classList.add('show')}
+    setTimeout(next,1900);
+  }
+}
+function press(k){
+  if(busy||S.done)return;const q=S.qs[S.i];
+  if(q.type!=='num')return;
+  if(k==='del'){S.cur=S.cur.slice(0,-1);setSlot();return}
+  if(k==='ok'){if(S.cur)judge(+S.cur===q.ans);return}
+  if(S.cur.length<3){S.cur=(S.cur==='0'?'':S.cur)+k;setSlot()}
+}
+function choose(i){
+  if(busy||S.done)return;const q=S.qs[S.i],b=$('pad').querySelector(`[data-c="${i}"]`);
+  if(!b||b.disabled)return;judge(q.choices[i]===q.ans,b);
+}
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)press(b.dataset.k);else choose(+b.dataset.c)});
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.w===S.w)return;S.w=b.dataset.w;S.l=0;dailyDone()?newRound():startDaily()});
+$('subj').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.s===S.s)return;S.s=b.dataset.s;S.l=0;dailyDone()?newRound():startDaily()});
+$('lv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rv){startReview();return}if(b.dataset.dy){startDaily();return}S.l=+b.dataset.l;newRound()});
+document.addEventListener('keydown',e=>{
+  if(S.done)return;const q=S.qs[S.i];
+  if(q.type==='num'){
+    if(/^[0-9]$/.test(e.key))press(e.key);
+    else if(e.key==='Backspace')press('del');
+    else if(e.key==='Enter'){e.preventDefault();press('ok')}
+  }else if(/^[1-4]$/.test(e.key))choose(+e.key-1);
+});
+function start(d){
+  if(d&&Array.isArray(d.qs)&&d.qs.length&&CUR[d.w]?.[d.s]?.[d.l]){Object.assign(S,d);busy=false;if(!S.done&&S.res[S.i]!==undefined){next();return}render()}
+  else dailyDone()?newRound():startDaily();
+}
+/* ---- 학습 기록: 판이 끝나면 db의 logs에 저장, 보호자 화면에서 모아 보기 ---- */
+const NAME={c1:'수아 · 8세',y7:'지아 · 6세'},SUB={m:'수학',k:'한글'},DAYS='일월화수목금토';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const qlabel=q=>q.k==='say'?`${q.eq} ${q.t}`:q.k==='emo'?`${q.eq} ${q.e}`:q.k==='tile'?`${q.t[0]} + ${q.t[1]}`:q.k==='clk'?`시계 읽기 (${q.ans})`:q.eq.replace(/ =$/,'');
+let db=null,dbState='wait',LOGS=null,pending=[],flushing=false;
+try{pending=JSON.parse(localStorage.getItem('study-q'))||[]}catch(e){}
+const saveQ=()=>{try{localStorage.setItem('study-q',JSON.stringify(pending))}catch(e){}};
+function logRound(){
+  const u=CUR[S.w][S.s][S.l],now=new Date(),fa=S.fa||[];
+  const miss=S.qs.map((q,i)=>fa[i]===undefined?null:{q:qlabel(q),a:String(q.ans),f:String(fa[i]),re:S.res[i]===2}).filter(Boolean);
+  pending.push({id:`${now.getTime()}-${r(100,999)}`,w:S.w,s:S.s,unit:S.dy?'오늘의 문제':S.rv?'오답 노트':u[0],tag:S.rv||S.dy?'':u[2],rv:S.rv,stars:S.stars,total:S.qs.length,dur:Math.max(1,Math.round((Date.now()-(S.t0||Date.now()))/1000)),date:ymd(now),at:now.getTime(),miss,left:wlist().length});
+  if(pending.length>200)pending.shift();
+  const LL=loadLocal();LL.unshift(pending[pending.length-1]);try{localStorage.setItem('study-log',JSON.stringify(LL.slice(0,500)))}catch(e){}
+  if(dbState==='none'){LOGS=loadLocal();if(!$('parent').hidden)renderParent()}
+  saveQ();flush();
+}
+async function flush(){
+  if(!db||flushing){syncNote();return}flushing=true;
+  try{while(pending.length){const p=pending[0];await db.collection('logs').doc(p.id).set(p);pending.shift();saveQ()}dbState='ok'}
+  catch(e){dbState='err'}
+  flushing=false;syncNote();
+}
+function syncNote(){
+  const t=dbState==='ok'||dbState==='wait'&&db?(pending.length?`보호자 화면으로 보내는 중(${pending.length}판).`:'학습 기록은 보호자 화면으로 저장돼요.')
+    :dbState==='none'&&LOCK?'학습 기록은 이 태블릿에 저장돼요.':dbState==='none'?`로그인하지 않은 화면이라 학습 기록이 이 기기에만 남아요${pending.length?`(${pending.length}판 대기)`:''}.`
+    :dbState==='err'?`학습 기록을 보내지 못했어요. 다음 판이 끝날 때 다시 보내요(${pending.length}판 대기).`:'';
+  $('syncNote').textContent=t;
+}
+function loadLocal(){try{return JSON.parse(localStorage.getItem('study-log'))||[]}catch(e){return[]}}
+function renderParent(){
+  const sync=$('sync');
+  if(dbState==='none'&&!LOGS)LOGS=loadLocal();
+  if(false){sync.textContent='이 화면에서는 기록 저장소를 쓸 수 없어요. Claude에 로그인한 상태로 열어 주세요.';$('kids').innerHTML='';$('recent').innerHTML='';return}
+  if(!LOGS){sync.textContent=dbState==='slow'?'기록 저장소에 아직 연결하지 못했어요. 잠시 뒤 다시 확인해 주세요.':'기록을 불러오는 중…';return}
+  const today=new Date(),td=ymd(today);
+  sync.textContent=`${today.getMonth()+1}월 ${today.getDate()}일 ${DAYS[today.getDay()]}요일 · ${dbState==='none'?'이 기기에서 공부한 기록이에요':'아이 기기에서 판이 끝날 때마다 바로 반영돼요'}`;
+  const days=Array.from({length:7},(_,i)=>{const d=new Date(today);d.setDate(d.getDate()-6+i);return d});
+  $('kids').innerHTML=(LOCK?[LOCK]:['c1','y7']).map(w=>{
+    const L=LOGS.filter(x=>x.w===w),T=L.filter(x=>x.date===td);
+    const probs=T.reduce((a,x)=>a+(+x.total||0),0),st=T.reduce((a,x)=>a+(+x.stars||0),0),min=Math.round(T.reduce((a,x)=>a+(+x.dur||0),0)/60);
+    const set=new Set(L.map(x=>x.date));let streak=0;const d=new Date(today);if(!set.has(td))d.setDate(d.getDate()-1);while(set.has(ymd(d))){streak++;d.setDate(d.getDate()-1)}
+    const cnt=days.map(dd=>L.filter(x=>x.date===ymd(dd)).length),mx=Math.max(1,...cnt);
+    const bySub=['m','k'].map(s=>`${SUB[s]} ${T.filter(x=>x.s===s).length}판`).join(' · ');
+    return`<article class="kid"><h3>${esc(NAME[w])}</h3>
+      <div class="today"><b>${T.length}판</b><span>${T.length?esc(bySub):'오늘은 아직 안 했어요'}</span></div>
+      <div class="figs"><div><small>푼 문제</small><strong>${probs}</strong></div><div><small>바로 맞힘</small><strong>${probs?Math.round(st/probs*100)+'%':'–'}</strong></div><div><small>공부 시간</small><strong>${min}분</strong></div><div><small>연속 학습</small><strong>${streak}일</strong></div></div>
+      <div class="week" aria-label="최근 7일 판 수">${days.map((dd,i)=>`<div class="${cnt[i]?'':'z'}"><span>${cnt[i]||''}</span><i style="height:${cnt[i]/mx*70}%"></i><span class="${i===6?'td':''}">${DAYS[dd.getDay()]}</span></div>`).join('')}</div>
+      <div class="prg">${['m','k'].map(sb=>`<div><h4>${SUB[sb]} 단원 진도</h4>${CUR[w][sb].map((u,i)=>{const v=best[`${w}-${sb}-${i}`];const st=v==null?'시작 전':v>=7?'통과':'연습 중';return`<div class="u ${v==null?'no':v>=7?'pass':'go'}"><span class="n">${esc(u[0])}<small>${esc(u[2])}</small></span><span class="bar"><i style="width:${(v??0)*10}%"></i></span><span class="v">${v==null?'–':`★${v}`} ${st}</span></div>`}).join('')}</div>`).join('')}</div>
+    </article>`}).join('');
+  const rec=LOGS.slice(0,25);
+  $('recent').innerHTML=rec.length?rec.map(x=>{const t=new Date(+x.at),m=Array.isArray(x.miss)?x.miss:[];
+    return`<div class="row"><div class="t"><span>${x.date===td?'오늘':esc(`${t.getMonth()+1}/${t.getDate()}`)} ${esc(`${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}`)}</span><span>${esc(NAME[x.w]?.split(' ·')[0])} ${esc(SUB[x.s])} · ${esc(x.unit)}</span><span class="sc">★ ${esc(x.stars)}/${esc(x.total)} · ${esc(Math.max(1,Math.round((+x.dur||0)/60)))}분</span></div>
+    ${m.length?`<ul>${m.map(z=>`<li class="${z.re?'ret':'bad'}">${esc(z.q)} → 처음 답 ${esc(z.f)}, 정답 ${esc(z.a)}${z.re?' (다시 해서 맞힘)':''}</li>`).join('')}</ul>`:''}</div>`}).join('')
+    :'<p class="empty">아직 기록이 없어요. 아이 기기에서 한 판을 끝내면 여기에 나타나요.</p>';
+}
+function showParent(){
+  const on=location.hash==='#parent';
+  document.body.classList.toggle('pv',on);$('parent').hidden=!on;$('pbtn').textContent=on?'공부하기로':LOCK?'학습 기록':'보호자';
+  if(on)renderParent();
+}
+$('pbtn').addEventListener('click',()=>{location.hash=location.hash==='#parent'?'':'parent';showParent()});
+window.addEventListener('hashchange',showParent);
+if(LOCK)$('pvh').textContent='나의 학습 기록';
+showParent();syncNote();
+(async()=>{
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db){dbState='none';LOGS=loadLocal();syncNote();renderParent();return}
+  flush();
+  const tm=setTimeout(()=>{if(!LOGS){dbState='slow';renderParent()}},10000);
+  db.collection('logs').orderBy('at','desc').limit(500).onSnapshot(snap=>{
+    if(!snap.metadata.fromCache)clearTimeout(tm);
+    LOGS=snap.docs.map(d=>d.data()).filter(Boolean);if(dbState==='slow')dbState='ok';renderParent();
+  },()=>{clearTimeout(tm);dbState='err';renderParent()});
+})();
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
