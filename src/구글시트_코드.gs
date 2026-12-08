@@ -138,7 +138,7 @@ function sendReport_(days) {
     + body.map(r => '<tr>' + r.map(c => '<td ' + TD + '>' + c + '</td>').join('') + '</tr>').join('') + '</table>';
 
   let html = '<div style="font-family:sans-serif;color:#2b1a0e">';
-  const summary = [];
+  const summary = [], weekly = [];
   KIDS.forEach(k => {
     const R = rows.filter(r => r[2] === k && inR(r, dates)), P = rows.filter(r => r[2] === k && inR(r, prev));
     const sum = (A, i) => A.reduce((a, r) => a + (Number(r[i]) || 0), 0);
@@ -150,23 +150,55 @@ function sendReport_(days) {
     if (days === 1) return;
 
     html += '<h3 style="margin:18px 0 4px">' + k + '</h3>';
-    if (!R.length) { html += '<p>이번 주에는 공부한 기록이 없어요.</p>'; return; }
-    html += '<p style="margin:2px 0">요일별: ' + dates.map(d => {
+
+    // 단원별: 지난주 vs 이번 주 (단계 연습)
+    const byUnit = A => {
+      const U = {};
+      A.filter(r => r[5] === '단계 연습').forEach(r => {
+        const key = r[3] + ' · ' + r[4];
+        U[key] = U[key] || { n: 0, s: 0, t: 0 };
+        U[key].n++; U[key].s += Number(r[6]) || 0; U[key].t += Number(r[7]) || 0;
+      });
+      return U;
+    };
+    const UC = byUnit(R), UP = byUnit(P), acc = u => u && u.t ? u.s / u.t : null;
+    const units = Object.keys(Object.assign({}, UP, UC)).map(key => {
+      const c = acc(UC[key]), pv = acc(UP[key]), d = c != null && pv != null ? Math.round((c - pv) * 100) : null;
+      const st = c == null ? ['💤', '이번 주 안 함', 4] : c < .7 ? ['⚠', '어려움', 0] : d != null && d <= -10 ? ['📉', '떨어짐', 1]
+        : d != null && d >= 10 ? ['📈', '좋아짐', 2] : pv == null ? ['🆕', '새로 시작', 3] : ['✅', '안정', 3];
+      return { key, c, pv, d, n: UC[key] ? UC[key].n : 0, st };
+    }).sort((x, y) => x.st[2] - y.st[2] || (x.c == null ? 1 : x.c) - (y.c == null ? 1 : y.c));
+    const pc = v => v == null ? '-' : Math.round(v * 100) + '%';
+    const up = units.filter(u => u.st[1] === '좋아짐'), hard = units.filter(u => u.st[1] === '어려움' || u.st[1] === '떨어짐');
+    const line = (up.length ? '📈 좋아진 단원: ' + up.map(u => esc_(u.key.split(' · ')[1]) + ' (' + pc(u.pv) + '→' + pc(u.c) + ')').join(', ') : '📈 좋아진 단원: 없음')
+      + '<br>' + (hard.length ? '⚠ 어려운 단원: ' + hard.map(u => esc_(u.key.split(' · ')[1]) + ' (' + pc(u.c) + ')').join(', ') : '⚠ 어려운 단원: 없음');
+    html += '<p style="margin:4px 0 8px;padding:8px 10px;background:#fff6d6;border-radius:8px">' + line + '</p>';
+
+    if (!R.length) html += '<p>이번 주에는 공부한 기록이 없어요.</p>';
+    else html += '<p style="margin:2px 0">요일별: ' + dates.map(d => {
       const n = R.filter(r => String(r[1]) === d).length;
       return md_(d) + (n ? ' ✅' + n : ' ❌');
     }).join(' · ') + '</p>';
 
-    // 단원별 (단계 연습)
-    const U = {};
-    R.filter(r => r[5] === '단계 연습').forEach(r => {
-      const key = r[3] + ' · ' + r[4];
-      U[key] = U[key] || { n: 0, s: 0, t: 0 };
-      U[key].n++; U[key].s += Number(r[6]) || 0; U[key].t += Number(r[7]) || 0;
-    });
-    const ul = Object.keys(U).map(key => [key, U[key].n, U[key].t ? U[key].s / U[key].t : 0])
-      .sort((a, b) => a[2] - b[2]);
-    if (ul.length) html += table(['단원 (단계 연습)', '판 수', '바로 맞힘'],
-      ul.map(u => [esc_(u[0]), u[1], (u[2] < .7 ? '⚠ ' : '') + Math.round(u[2] * 100) + '%']));
+    if (units.length) html += table(['단원 (단계 연습)', '지난주', '이번 주', '변화', '상태'],
+      units.map(u => [esc_(u.key), pc(u.pv), pc(u.c) + (u.n ? ' <small>(' + u.n + '판)</small>' : ''),
+        u.d == null ? '-' : (u.d > 0 ? '+' : '') + u.d + '%p', u.st[0] + ' ' + u.st[1]]));
+
+    // 최근 4주 추이
+    const wk = [];
+    for (let w = 3; w >= 0; w--) {
+      const ds = [];
+      for (let i = 6; i >= 0; i--) ds.push(ymd_(new Date(now.getTime() - (w * 7 + i) * 864e5)));
+      const W = rows.filter(r => r[2] === k && inR(r, ds));
+      wk.push([md_(ds[0]) + '~' + md_(ds[6]) + (w === 0 ? ' (이번 주)' : ''),
+        ds.filter(d => W.some(r => String(r[1]) === d)).length + '일', W.length + '판', pct_(sum(W, 6), sum(W, 7))]);
+    }
+    html += '<p style="margin:4px 0"><b>최근 4주 추이</b></p>' + table(['주', '공부한 날', '판 수', '바로 맞힘'], wk);
+
+    weekly.push([dates[0] + '~' + md_(dates[6]), k, studied.length, R.length,
+      sum(R, 7) ? Math.round(sum(R, 6) / sum(R, 7) * 100) / 100 : '', sum(R, 8),
+      up.map(u => u.key.split(' · ')[1]).join(', '), hard.map(u => u.key.split(' · ')[1]).join(', ')]);
+    if (!R.length) return;
 
     // 자주 틀린 문제
     const M = {};
@@ -182,12 +214,32 @@ function sendReport_(days) {
   const range = days > 1 ? md_(dates[0]) + '~' + md_(dates[days - 1]) : md_(dates[0]);
   const top = '<h2 style="margin:0 0 6px">우리집 공부방 ' + (days > 1 ? '주간 리포트' : '오늘 현황') + ' (' + range + ')</h2>'
     + table(['아이', '공부한 날', '판 수', '바로 맞힘', '시간'], summary);
-  html = top + html + '<p style="color:#888;font-size:12px;margin-top:16px">⚠ = 바로 맞힘 70% 미만 단원. 자세한 기록은 구글 시트 "기록" 탭에 있어요.</p></div>';
+  html = top + html + '<p style="color:#888;font-size:12px;margin-top:16px">⚠ 어려움 = 이번 주 바로 맞힘 70% 미만 · 📈/📉 = 지난주보다 10%p 이상 오르거나 내림 · 판 수가 1~2판이면 우연일 수 있어요.<br>주차별 기록은 시트 "주간 기록" 탭, 자세한 기록은 "기록" 탭에 있어요.</p></div>';
 
   const plain = summary.map(s => s[0] + ' ' + s[1] + ' ' + s[2].replace(/<[^>]+>/g, '') + ' ' + s[3]).join('\n');
+  if (days > 1) saveWeekly_(weekly);
   MailApp.sendEmail({
     to: Session.getEffectiveUser().getEmail(),
     subject: '[우리집 공부방] ' + (days > 1 ? '주간 리포트 ' : '오늘 현황 ') + range,
     body: plain, htmlBody: html
+  });
+}
+
+/** 주간 기록 탭: 매주 아이별 한 줄 누적 (같은 주를 다시 보내면 덮어씀) */
+function saveWeekly_(list) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('주간 기록');
+  if (!sh) {
+    sh = ss.insertSheet('주간 기록');
+    sh.getRange(1, 1, 1, 8).setValues([['주', '아이', '공부한 날', '판 수', '바로 맞힘', '시간(분)', '좋아진 단원', '어려운 단원']])
+      .setFontWeight('bold').setBackground('#ffd23f');
+    sh.setFrozenRows(1); sh.getRange('A:A').setNumberFormat('@'); sh.getRange('E:E').setNumberFormat('0%');
+    sh.setColumnWidth(7, 220); sh.setColumnWidth(8, 220);
+  }
+  const last = sh.getLastRow(), cur = last > 1 ? sh.getRange(2, 1, last - 1, 2).getValues() : [];
+  list.forEach(row => {
+    const i = cur.findIndex(c => String(c[0]) === row[0] && c[1] === row[1]);
+    if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
+    else { sh.appendRow(row); cur.push([row[0], row[1]]); }
   });
 }
