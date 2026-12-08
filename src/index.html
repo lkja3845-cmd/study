@@ -15,6 +15,15 @@
    LAYOUT laptop: board left 60%, answer pad right; phone: title, board, pad stacked */
 :root{color-scheme:light dark;--bg:light-dark(#ffd23f,#2a1838);--ink:light-dark(#2b1a0e,#fff4d6);--card:light-dark(#fffaf0,#3b2550);--edge:light-dark(#2b1a0e,#140a1c);--soft:light-dark(#f3e6c8,#4c3266);--red:#e63b2e;--grn:#2fa84f;--blu:#2f6fe0;--org:#ff8a1f}
 :root[data-theme=light]{color-scheme:light}
+/* 아이별 테마: 수아 = 요정 숲, 지아 = 핑크 토끼 */
+:root[data-who=c1]{color-scheme:light;--bg:#f3d6f0;--ink:#5a2a54;--card:#fff5fb;--edge:#5a2a54;--soft:#fbe2f1;--red:#e0478f;--grn:#9b4fd0;--blu:#6f63e6;--org:#ffa62b}
+:root[data-who=y7]{color-scheme:light;--bg:#ffd3e2;--ink:#6b2440;--card:#fffafc;--edge:#6b2440;--soft:#ffe6ef;--red:#e8456b;--grn:#2fb38e;--blu:#5b8def;--org:#ffa62b}
+:root[data-who=c1] body{background:linear-gradient(160deg,#ffd6ec,#e8d4ff 55%,#cdeedd) fixed}
+:root[data-who=y7] body{background:linear-gradient(170deg,#ffe6ee,#ffcfe0 55%,#fff0dc) fixed}
+.deco{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.deco span{position:absolute;opacity:.45;font-size:28px}
+:root[data-who] .mas:not(.lg){width:84px;height:84px}
+.wrap{position:relative;z-index:1}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -288,7 +297,14 @@ let DAILY={};try{DAILY=JSON.parse(localStorage.getItem('study-daily'))||{}}catch
 const dayKey=()=>`${S.w}-${S.s}`,todayStr=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const dailyDone=()=>DAILY[dayKey()]?.date===todayStr();
 /* ---- 연속 학습일과 스티커: 오늘의 문제를 끝내거나 별 7개 이상이면 스티커 1개 (하루 최대 5개) ---- */
-const STK_SET=['🐰','🐻','🦊','🐼','🐥','🐳','🦄','🐯','🐨','🐸','🍎','🍓','🍩','🌈','🌟','🚀'],STK_BOARD=20,STK_DAY=5,BADGE=[3,7,14,30,50,100];
+const THEME={
+  c1:{stk:['🦄','🌸','💎','🦋','🌷','🍄','👑','🌈','✨','🧚','🌼','🐞','🎀','💜','🌙','⭐'],icon:'💎',deco:['🌸','🌼','✨','🦋','🍄','🌷','💜'],
+    mas:`<svg viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="76" rx="20" ry="3.5" fill="#000" opacity=".12"/><path d="M15 38C1 26-2 46 9 52M65 38c14-12 17 8 6 14" fill="#e8d4ff" stroke="#5a2a54" stroke-width="2.5"/><path d="M19 30L17 8l15 12M61 30l2-22-15 12" fill="#ffd6ec" stroke="#5a2a54" stroke-width="3" stroke-linejoin="round"/><path d="M21 27l-1-11 8 7M59 27l1-11-8 7" fill="#ff9fcf"/><ellipse cx="40" cy="46" rx="26" ry="24" fill="#ffd6ec" stroke="#5a2a54" stroke-width="3"/><path d="M31 20l4-8 5 7 5-7 4 8z" fill="#ffd23f" stroke="#5a2a54" stroke-width="2.2" stroke-linejoin="round"/><circle cx="31" cy="44" r="4.3" fill="#5a2a54"/><circle cx="49" cy="44" r="4.3" fill="#5a2a54"/><circle cx="32.4" cy="42.5" r="1.5" fill="#fff"/><circle cx="50.4" cy="42.5" r="1.5" fill="#fff"/><circle cx="24" cy="53" r="4" fill="#ff8fc7" opacity=".9"/><circle cx="56" cy="53" r="4" fill="#ff8fc7" opacity=".9"/><path d="M38 50l2 2 2-2" stroke="#5a2a54" stroke-width="2" fill="none" stroke-linecap="round"/><path class="mo idle" d="M35 55q5 4 10 0" stroke="#5a2a54" stroke-width="2.6" fill="none" stroke-linecap="round"/><path class="mo happy" d="M33 54q7 9 14 0z" fill="#5a2a54"/><ellipse class="mo oh" cx="40" cy="56" rx="3" ry="3.8" fill="#5a2a54"/><g class="mo happy spark" fill="#b05fd6" stroke="#5a2a54" stroke-width="1.2"><path d="M6 14l2.5 5 5 2.5-5 2.5-2.5 5-2.5-5-5-2.5 5-2.5z"/><path d="M72 20l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g></svg>`},
+  y7:{stk:['🐰','🍓','🎀','💗','🧁','🍭','🌷','☁️','🍰','🐣','🌈','🍒','💖','🧸','🍩','⭐'],icon:'🍓',deco:['💗','🍓','☁️','🎀','✨','🌷','🍒'],
+    mas:`<svg viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="76" rx="20" ry="3.5" fill="#000" opacity=".12"/><ellipse cx="29" cy="20" rx="7.5" ry="19" fill="#ffc2d6" stroke="#6b2440" stroke-width="3" transform="rotate(-10 29 32)"/><ellipse cx="51" cy="20" rx="7.5" ry="19" fill="#ffc2d6" stroke="#6b2440" stroke-width="3" transform="rotate(10 51 32)"/><ellipse cx="29" cy="21" rx="3.2" ry="12" fill="#ff8fb3" transform="rotate(-10 29 32)"/><ellipse cx="51" cy="21" rx="3.2" ry="12" fill="#ff8fb3" transform="rotate(10 51 32)"/><ellipse cx="40" cy="48" rx="26" ry="23" fill="#ffd6e4" stroke="#6b2440" stroke-width="3"/><path d="M52 18l9-6v12zM52 18l-9-6v12z" fill="#ff4f86" stroke="#6b2440" stroke-width="2" stroke-linejoin="round" transform="translate(8 6)"/><circle cx="60" cy="24" r="3" fill="#ff4f86" stroke="#6b2440" stroke-width="2"/><circle cx="31" cy="45" r="4.3" fill="#6b2440"/><circle cx="49" cy="45" r="4.3" fill="#6b2440"/><circle cx="32.4" cy="43.5" r="1.5" fill="#fff"/><circle cx="50.4" cy="43.5" r="1.5" fill="#fff"/><circle cx="23" cy="54" r="4.2" fill="#ff7fa8" opacity=".85"/><circle cx="57" cy="54" r="4.2" fill="#ff7fa8" opacity=".85"/><ellipse cx="40" cy="51" rx="2.6" ry="2" fill="#ff4f86"/><path class="mo idle" d="M35 56q5 4 10 0" stroke="#6b2440" stroke-width="2.6" fill="none" stroke-linecap="round"/><path class="mo happy" d="M33 55q7 9 14 0z" fill="#6b2440"/><ellipse class="mo oh" cx="40" cy="57" rx="3" ry="3.8" fill="#6b2440"/><g class="mo happy spark" fill="#ff4f86" stroke="#6b2440" stroke-width="1.2"><path d="M6 16l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/><path d="M73 34l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></g></svg>`}
+}[LOCK];
+if(THEME){$('mas').innerHTML=THEME.mas;const dr=(a,b)=>a+Math.random()*(b-a);document.body.insertAdjacentHTML('afterbegin',`<div class="deco" aria-hidden="true">${Array.from({length:18},(_,i)=>`<span style="left:${dr(0,96)}%;top:${dr(30,96)}%;font-size:${dr(20,34)}px">${THEME.deco[i%THEME.deco.length]}</span>`).join('')}</div>`)}
+const STK_SET=THEME?THEME.stk:['🐰','🐻','🦊','🐼','🐥','🐳','🦄','🐯','🐨','🐸','🍎','🍓','🍩','🌈','🌟','🚀'],STK_BOARD=20,STK_DAY=5,BADGE=[3,7,14,30,50,100];
 let STK={};try{STK=JSON.parse(localStorage.getItem('study-stk'))||{}}catch(e){}
 const stkOf=w=>STK[w]||(STK[w]={n:0,day:'',today:0,list:[],bs:0});
 const dstr=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -307,7 +323,7 @@ function stkEnd(){const g=S.got;if(!g)return'';const b=$('end').querySelector('.
   const top=g.e?`<span class="e">${g.e}</span><span>스티커 받았어요! (${g.n}번째)</span>`:g.why==='cap'?`<span>오늘 스티커는 다 모았어요 (${STK_DAY}개) 내일 또 만나요!</span>`:`<span>별 7개 넘으면 스티커를 받아요</span>`;
   const x=[g.sk?`🔥 ${g.sk}일 연속 공부 중`:'',g.nb?`🏅 ${g.nb}일 연속 배지!`:'',g.full?'🎉 스티커판 완성!':''].filter(Boolean).join(' · ');
   b.insertAdjacentHTML('beforebegin',`<p class="got">${top}${x?`<span class="x">${x}</span>`:''}</p>`)}
-function updChip(){const c=$('stkb');if(!c)return;const t=stkOf(S.w),sk=streakOf(S.w);c.textContent=`🔥 ${sk}일 · ⭐ 스티커 ${t.n}`}
+function updChip(){const c=$('stkb');if(!c)return;const t=stkOf(S.w),sk=streakOf(S.w);c.textContent=`🔥 ${sk}일 · ${THEME?THEME.icon:'⭐'} 스티커 ${t.n}`}
 function stkBoard(w){const t=STK[w]||{n:0,list:[],bs:0},k=t.n%STK_BOARD||(t.n?STK_BOARD:0),cur=t.list.slice(-k);
   return`<div class="stkb"><h4>스티커판 ${k}/${STK_BOARD}${t.n>=STK_BOARD?` · 완성한 판 ${Math.floor(t.n/STK_BOARD)}개`:''} · 모은 스티커 ${t.n}개</h4><div class="sgrid">${Array.from({length:STK_BOARD},(_,i)=>`<i>${cur[i]||''}</i>`).join('')}</div>
   <div class="bdg">${BADGE.map(b=>`<span class="${(t.bs||0)>=b?'':'off'}">🏅 ${b}일 연속</span>`).join('')}</div></div>`}
