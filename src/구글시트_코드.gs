@@ -90,3 +90,104 @@ function setup() {
   sm.setConditionalFormatRules([rule]);
   ss.setActiveSheet(sm);
 }
+
+/* =====================================================================
+ *  주간 리포트 메일 (휴대폰 Gmail 알림으로 받기)
+ *  1) 아래 설정을 원하는 대로 바꾸고 저장
+ *  2) 함수 목록에서 setupReport 선택 → ▶ 실행 → 권한 허용 (메일 보내기 권한)
+ *  3) 바로 확인하려면 testReport 실행 → 메일함 확인
+ *  ※ 웹 앱 재배포는 필요 없습니다.
+ * ===================================================================== */
+const REPORT_DAY = 'SUNDAY';   // 주간 리포트 요일: MONDAY ~ SUNDAY
+const REPORT_HOUR = 20;        // 보내는 시각 (0~23시, 한국 시간)
+const DAILY_REPORT = false;    // true로 바꾸면 매일 저녁 '오늘 했나요' 짧은 메일도 받음
+const DAILY_HOUR = 21;
+const KIDS = ['수아', '지아'];
+const TZ = 'Asia/Seoul';
+
+function setupReport() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => ['weeklyReport', 'dailyReport'].indexOf(t.getHandlerFunction()) >= 0)
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('weeklyReport').timeBased().onWeekDay(ScriptApp.WeekDay[REPORT_DAY])
+    .atHour(REPORT_HOUR).inTimezone(TZ).create();
+  if (DAILY_REPORT) ScriptApp.newTrigger('dailyReport').timeBased().everyDays(1)
+    .atHour(DAILY_HOUR).inTimezone(TZ).create();
+  Logger.log('예약 완료: 매주 ' + REPORT_DAY + ' ' + REPORT_HOUR + '시' + (DAILY_REPORT ? ' + 매일 ' + DAILY_HOUR + '시' : ''));
+}
+function testReport() { weeklyReport(); }
+function weeklyReport() { sendReport_(7); }
+function dailyReport() { sendReport_(1); }
+
+function ymd_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function md_(s) { return Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)); }
+function pct_(a, b) { return b ? Math.round(a / b * 100) + '%' : '-'; }
+function esc_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function sendReport_(days) {
+  const rows = logSheet_().getDataRange().getValues().slice(1).filter(r => r[2]);
+  const now = new Date(), dates = [];
+  for (let i = days - 1; i >= 0; i--) dates.push(ymd_(new Date(now.getTime() - i * 864e5)));
+  const prev = [];
+  for (let i = 2 * days - 1; i >= days; i--) prev.push(ymd_(new Date(now.getTime() - i * 864e5)));
+  const inR = (r, ds) => ds.indexOf(String(r[1])) >= 0;
+  const TH = 'style="background:#ffd23f;padding:6px 8px;border:1px solid #ddd;text-align:left"';
+  const TD = 'style="padding:6px 8px;border:1px solid #ddd"';
+  const table = (head, body) => '<table style="border-collapse:collapse;font-size:14px;margin:6px 0 14px">'
+    + '<tr>' + head.map(h => '<th ' + TH + '>' + h + '</th>').join('') + '</tr>'
+    + body.map(r => '<tr>' + r.map(c => '<td ' + TD + '>' + c + '</td>').join('') + '</tr>').join('') + '</table>';
+
+  let html = '<div style="font-family:sans-serif;color:#2b1a0e">';
+  const summary = [];
+  KIDS.forEach(k => {
+    const R = rows.filter(r => r[2] === k && inR(r, dates)), P = rows.filter(r => r[2] === k && inR(r, prev));
+    const sum = (A, i) => A.reduce((a, r) => a + (Number(r[i]) || 0), 0);
+    const studied = dates.filter(d => R.some(r => String(r[1]) === d));
+    const diff = R.length - P.length;
+    summary.push([k, studied.length + '/' + days + '일', R.length + '판'
+      + (days > 1 ? ' <small>(지난주 ' + (diff >= 0 ? '+' : '') + diff + ')</small>' : ''),
+      pct_(sum(R, 6), sum(R, 7)), sum(R, 8) + '분']);
+    if (days === 1) return;
+
+    html += '<h3 style="margin:18px 0 4px">' + k + '</h3>';
+    if (!R.length) { html += '<p>이번 주에는 공부한 기록이 없어요.</p>'; return; }
+    html += '<p style="margin:2px 0">요일별: ' + dates.map(d => {
+      const n = R.filter(r => String(r[1]) === d).length;
+      return md_(d) + (n ? ' ✅' + n : ' ❌');
+    }).join(' · ') + '</p>';
+
+    // 단원별 (단계 연습)
+    const U = {};
+    R.filter(r => r[5] === '단계 연습').forEach(r => {
+      const key = r[3] + ' · ' + r[4];
+      U[key] = U[key] || { n: 0, s: 0, t: 0 };
+      U[key].n++; U[key].s += Number(r[6]) || 0; U[key].t += Number(r[7]) || 0;
+    });
+    const ul = Object.keys(U).map(key => [key, U[key].n, U[key].t ? U[key].s / U[key].t : 0])
+      .sort((a, b) => a[2] - b[2]);
+    if (ul.length) html += table(['단원 (단계 연습)', '판 수', '바로 맞힘'],
+      ul.map(u => [esc_(u[0]), u[1], (u[2] < .7 ? '⚠ ' : '') + Math.round(u[2] * 100) + '%']));
+
+    // 자주 틀린 문제
+    const M = {};
+    R.forEach(r => String(r[9] || '').split(' / ').filter(Boolean).forEach(m => {
+      const q = m.split(' → ')[0], ans = (m.match(/정답 ([^(]+)/) || [])[1] || '';
+      M[q] = M[q] || { n: 0, a: ans.trim() }; M[q].n++;
+    }));
+    const ml = Object.keys(M).sort((a, b) => M[b].n - M[a].n).slice(0, 8);
+    if (ml.length) html += '<p style="margin:4px 0"><b>틀린 문제</b> (많이 틀린 순)</p>'
+      + table(['문제', '정답', '횟수'], ml.map(q => [esc_(q), esc_(M[q].a), M[q].n]));
+  });
+
+  const range = days > 1 ? md_(dates[0]) + '~' + md_(dates[days - 1]) : md_(dates[0]);
+  const top = '<h2 style="margin:0 0 6px">우리집 공부방 ' + (days > 1 ? '주간 리포트' : '오늘 현황') + ' (' + range + ')</h2>'
+    + table(['아이', '공부한 날', '판 수', '바로 맞힘', '시간'], summary);
+  html = top + html + '<p style="color:#888;font-size:12px;margin-top:16px">⚠ = 바로 맞힘 70% 미만 단원. 자세한 기록은 구글 시트 "기록" 탭에 있어요.</p></div>';
+
+  const plain = summary.map(s => s[0] + ' ' + s[1] + ' ' + s[2].replace(/<[^>]+>/g, '') + ' ' + s[3]).join('\n');
+  MailApp.sendEmail({
+    to: Session.getEffectiveUser().getEmail(),
+    subject: '[우리집 공부방] ' + (days > 1 ? '주간 리포트 ' : '오늘 현황 ') + range,
+    body: plain, htmlBody: html
+  });
+}
