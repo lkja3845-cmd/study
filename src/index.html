@@ -253,7 +253,7 @@ const blk=(a,b,op)=>num(`${a} ${SIGN[op]} ${b} =`,op==='+'?a+b:a-b,'blk',{a,b,op
 const lab=(h,m)=>m?`${h}시 ${m}분`:`${h}시`;
 const G={
   count20:()=>{const n=r(1,20);return num('사과는 모두 몇 개?',n,'fr',{cells:rep('r',n),ask:1})},
-  more:()=>{const n=r(1,10);let m=r(1,10);while(m===n)m=r(1,10);const ans=n>m?'빨간 사과':'초록 사과';return{type:'ch',eq:'어느 쪽이 더 많을까?',ask:1,k:'fr',cells:rep('r',n).padEnd(10)+rep('g',m),ans,choices:['빨간 사과','초록 사과']}},
+  more:()=>{const n=r(1,10);let m=r(1,10);while(m===n)m=r(1,10);const ans=n>m?'빨간 사과':'초록 사과';return{type:'ch',eq:'어느 쪽이 더 많을까?',ask:1,k:'fr',cells:rep('r',n).padEnd(10)+rep('g',m),ans,choices:shuf(['빨간 사과','초록 사과']),hint:'하나씩 짝지어 세어 봐요',wsay:`빨간 사과는 ${n}개, 초록 사과는 ${m}개예요. 어느 쪽이 더 많을까요?`}},
   split:()=>{const t=r(3,10),a=r(1,t-1);return num(`${t} = ${a} +`,t-a,'fr',{cells:rep('r',a)+rep('?',t-a),hint:'물음표 칸이 몇 개인지 세어 봐요'})},
   add6:()=>{const a=r(1,9),b=r(1,10-a);return num(`${a} + ${b} =`,a+b,'fr',{cells:rep('r',a)+rep('g',b)})},
   sub6:()=>{const a=r(2,10),b=r(1,a-1);return num(`${a} − ${b} =`,a-b,'fr',{cells:rep('r',a-b)+rep('x',b),hint:'X 표시한 사과는 먹었어요'})},
@@ -266,17 +266,17 @@ const G={
     const c=[lab(h%12+1,m),lab((h+10)%12+1,m),lab(h,(m+30)%60),m>0&&m<60?lab(m/5||12,h*5%60):null,lab(h,(m+5)%60)].filter(x=>x&&x!==ans);
     return{type:'ch',eq:'시계가 가리키는 시각은?',ask:1,k:'clk',h,m,ans,choices:shuf([ans,...[...new Set(c)].slice(0,3)]),hint:'짧은바늘은 시, 긴바늘은 분이에요'}},
   gugu:()=>{const a=r(2,9),b=r(1,9);return num(`${a} × ${b} =`,a*b,'mul',{a,b,hint:`${a}씩 ${b}묶음이에요`})},
-  first:()=>{const[e,w]=pick(WORDS),c=CHO[dec(w).c];return{type:'ch',eq:'무엇으로 시작할까?',ask:1,k:'emo',e,ans:c,choices:opts(c,BASIC,3),hint:`${w}의 첫소리를 소리 내어 봐요`,say:`${w}. 첫소리는 무엇일까요?`,after:w}},
+  first:()=>{const[e,w]=pick(WORDS),c=CHO[dec(w).c];return{type:'ch',eq:'무엇으로 시작할까?',ask:1,k:'emo',e,ans:c,choices:opts(c,BASIC,2),hint:`${w}의 첫소리를 소리 내어 봐요`,say:`${w}. 첫소리는 무엇일까요?`,wsay:`${[...w][0]}. ${[...w][0]}. ${w}. 첫 글자 소리를 잘 들어 봐요.`,after:w}},
   combine:()=>{const c=pick(BASIC),[v,vi]=pick(VOW),ci=CHO.indexOf(c),ans=syl(ci,vi);
     const pool=[syl(ci,pick(VOW.filter(x=>x[0]!==v))[1]),syl(CHO.indexOf(pick(BASIC.filter(x=>x!==c))),vi),syl(CHO.indexOf(pick(BASIC.filter(x=>x!==c))),pick(VOW)[1])];
     return{type:'ch',eq:'합치면 어떤 글자?',ask:1,k:'tile',t:[c,v],ans,choices:shuf([ans,...[...new Set(pool)].filter(x=>x!==ans).slice(0,2)]),say:'두 글자를 합치면 어떤 글자가 될까요?',after:ans}},
-  batchim:()=>{const[e,w]=pick(BAT),d=dec(w),j=JONG[d.j];return{type:'ch',eq:`${syl(d.c,d.v)} + ? = 그림 낱말`,ask:1,k:'emo',e,ans:j,choices:opts(j,'ㄱㄴㄹㅁㅂㅅㅇ'.split(''),3),hint:'그림 이름을 천천히 말해 봐요',say:`${w}. 받침은 무엇일까요?`,after:w}},
+  batchim:()=>{const[e,w]=pick(BAT),d=dec(w),j=JONG[d.j];return{type:'ch',eq:`${syl(d.c,d.v)} + ? = 그림 낱말`,ask:1,k:'emo',e,ans:j,choices:opts(j,'ㄱㄴㄹㅁㅂㅅㅇ'.split(''),2),hint:'그림 이름을 천천히 말해 봐요',say:`${w}. 받침은 무엇일까요?`,wsay:`${w}. ${w}. 끝소리를 잘 들어 봐요.`,after:w}},
   read:()=>{const[e,w]=pick(WORDS);return{type:'ch',eq:'그림에 맞는 낱말은?',ask:1,k:'emo',e,ans:w,choices:opts(w,WORDS.map(x=>x[1]),3),say:'그림에 맞는 낱말을 골라 보세요.',after:w}},
   spell:()=>{const[a,b]=pick(SPELL);return{type:'ch',eq:'바르게 쓴 낱말은?',ask:1,k:'say',t:`[${b}]`,s:'이렇게 소리 나요',ans:a,choices:shuf([a,b]),hint:'소리와 글자가 다를 때가 있어요',say:`${b}. 이렇게 소리 나는 낱말을 바르게 쓴 것은?`,after:a}},
   gyeop:()=>{const[a,b,c,cl]=pick(GYEOP);return{type:'ch',eq:'알맞은 낱말은?',ask:1,k:'say',t:cl,ans:a,choices:shuf([a,b,c]),hint:'겹받침을 찾아봐요',say:`${cl.replace(/○+/g,'무엇')}. 알맞은 낱말은?`,after:a}},
   punct:()=>{const[s,p]=pick(PUNCT);return{type:'ch',eq:'들어갈 문장 부호는?',ask:1,k:'say',t:`${s} □`,ans:PNAME[p],choices:Object.values(PNAME),hint:'묻는 말은 ?, 놀란 말은 !',say:`${s}. 알맞은 문장 부호는?`,after:s+p}},
   dict:()=>{const[t,a,b,c]=pick(DICT),full=t.replace(/○+/,a);return{type:'ch',eq:'잘 듣고 바르게 쓴 낱말은?',ask:1,k:'say',t,s:'○ 자리에 들어갈 낱말을 골라요',ans:a,choices:shuf([a,b,c]),hint:'소리 나는 대로 쓰지 않는 낱말이 많아요',say:`받아쓰기. ${full}.`,after:full}},
-  listen:()=>{const[e,w]=pick(WORDS);return{type:'ch',eq:'잘 듣고 들은 낱말을 골라요',ask:1,k:'lis',e,ans:w,choices:opts(w,WORDS.map(x=>x[1]),4),hint:'듣기 버튼을 눌러 한 번 더 들어 봐요',say:`${w}. ${w}.`,after:w}},
+  listen:()=>{const[e,w]=pick(WORDS);return{type:'ch',eq:'잘 듣고 들은 낱말을 골라요',ask:1,k:'lis',e,ans:w,choices:opts(w,WORDS.map(x=>x[1]),3),hint:'듣기 버튼을 눌러 한 번 더 들어 봐요',say:`${w}. ${w}.`,after:w}},
   ant:()=>{const[a,b]=pick(ANT),f=two();const w=f?a:b,ans=f?b:a;return{type:'ch',eq:'반대말은?',ask:1,k:'say',t:w,ans,choices:opts(ans,ANT.flat().filter(x=>x!==w),3),say:`${w}. 반대말은?`,after:ans}}
 };
 /* ---- 교육과정 지도 ---- */
@@ -503,7 +503,7 @@ function judge(ok,btn){
     setTimeout(next,q.k==='lis'?1500:900);
   }else if(++S.tries<2){
     S.fa=S.fa||[];S.fa[S.i]=btn?q.choices[btn.dataset.c]:S.cur;if(!S.rv)addWrong(q);
-    msg.textContent='앗, 다시 해 볼까? '+(q.hint||'');mascot('hmm');play('no');
+    msg.textContent='앗, 다시 해 볼까? '+(q.hint||'');mascot('hmm');play('no');if(q.wsay&&soundOn)setTimeout(()=>speak(q.wsay),400);
     if(btn){btn.classList.add('no');btn.disabled=true}else{S.cur='';setSlot()}
     const c=$('card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
   }else{
