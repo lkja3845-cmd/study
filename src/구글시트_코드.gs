@@ -125,7 +125,13 @@ function pct_(a, b) { return b ? Math.round(a / b * 100) + '%' : '-'; }
 function esc_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 function sendReport_(days) {
-  const rows = logSheet_().getDataRange().getValues().slice(1).filter(r => r[2]);
+  // 날짜 칸이 글자('2026-12-08')든 날짜 값이든 모두 'yyyy-MM-dd' 글자로 맞춤
+  const sheetTZ = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || TZ;
+  const dkey = v => v instanceof Date ? Utilities.formatDate(v, sheetTZ, 'yyyy-MM-dd') : String(v || '').trim().slice(0, 10);
+  const raw = logSheet_().getDataRange().getValues().slice(1).filter(r => r[2]);
+  const nDate = raw.filter(r => r[1] instanceof Date).length;
+  const rows = raw.map(r => { const c = r.slice(); c[1] = dkey(r[1]) || dkey(r[0]); c[2] = String(r[2]).trim(); return c; });
+  if (nDate) fixDates_(sheetTZ);   // 시트에도 글자로 고쳐 저장 → 요약 탭 수식도 정상화
   const now = new Date(), dates = [];
   for (let i = days - 1; i >= 0; i--) dates.push(ymd_(new Date(now.getTime() - i * 864e5)));
   const prev = [];
@@ -216,7 +222,11 @@ function sendReport_(days) {
     + table(['아이', '공부한 날', '판 수', '바로 맞힘', '시간'], summary);
   html = top + html + '<p style="color:#888;font-size:12px;margin-top:16px">⚠ 어려움 = 이번 주 바로 맞힘 70% 미만 · 📈/📉 = 지난주보다 10%p 이상 오르거나 내림 · 판 수가 1~2판이면 우연일 수 있어요.<br>주차별 기록은 시트 "주간 기록" 탭, 자세한 기록은 "기록" 탭에 있어요.</p></div>';
 
-  const plain = summary.map(s => s[0] + ' ' + s[1] + ' ' + s[2].replace(/<[^>]+>/g, '') + ' ' + s[3]).join('\n');
+  html = html.slice(0, -6) + ('<p style="color:#aaa;font-size:11px">기록 ' + raw.length + '줄 확인'
+    + (nDate ? ' · 날짜값 ' + nDate + '줄 변환' : '') + ' · 최근 날짜 ' + (rows.length ? rows[rows.length - 1][1] : '-') + '</p></div>');
+  const plain = html.replace(/<br>|<\/p>|<\/tr>|<\/h[23]>/g, '\n').replace(/<\/t[dh]>/g, ' | ')
+    .replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+    .replace(/\n{3,}/g, '\n\n').trim();
   if (days > 1) saveWeekly_(weekly);
   MailApp.sendEmail({
     to: Session.getEffectiveUser().getEmail(),
@@ -243,3 +253,16 @@ function saveWeekly_(list) {
     else { sh.appendRow(row); cur.push([row[0], row[1]]); }
   });
 }
+
+/** 기록 탭의 날짜·일시 칸이 날짜 값으로 바뀌어 있으면 글자로 되돌림 (필요하면 직접 실행해도 됨) */
+function fixDates_(tz) {
+  tz = tz || SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || TZ;
+  const sh = logSheet_(), n = sh.getLastRow() - 1;
+  if (n < 1) return;
+  const rg = sh.getRange(2, 1, n, 2), v = rg.getValues();
+  const out = v.map(r => [r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd HH:mm') : String(r[0]),
+                          r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1])]);
+  sh.getRange('A:B').setNumberFormat('@');
+  rg.setValues(out);
+}
+function fixDates() { fixDates_(); }
