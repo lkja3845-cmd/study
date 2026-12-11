@@ -147,7 +147,8 @@ function sendReport_(days) {
   const summary = [], weekly = [];
   KIDS.forEach(k => {
     const R = rows.filter(r => r[2] === k && inR(r, dates)), P = rows.filter(r => r[2] === k && inR(r, prev));
-    const sum = (A, i) => A.reduce((a, r) => a + (Number(r[i]) || 0), 0);
+    // 시간(분)은 예전 기록에 '켜 두고 자리 비운 시간'이 섞여 있어 한 판당 문제 수×1분까지만 인정
+    const sum = (A, i) => A.reduce((a, r) => a + (i === 8 ? Math.min(Number(r[8]) || 0, Number(r[7]) || 10) : (Number(r[i]) || 0)), 0);
     const studied = dates.filter(d => R.some(r => String(r[1]) === d));
     const diff = R.length - P.length;
     summary.push([k, studied.length + '/' + days + '일', R.length + '판'
@@ -210,11 +211,13 @@ function sendReport_(days) {
     const M = {};
     R.forEach(r => String(r[9] || '').split(' / ').filter(Boolean).forEach(m => {
       const q = m.split(' → ')[0], ans = (m.match(/정답 ([^(]+)/) || [])[1] || '';
-      M[q] = M[q] || { n: 0, a: ans.trim() }; M[q].n++;
+      const f = (m.match(/처음 ([^,]+),/) || [])[1] || '';
+      M[q] = M[q] || { n: 0, a: ans.trim(), f: {} }; M[q].n++; if (f) M[q].f[f.trim()] = (M[q].f[f.trim()] || 0) + 1;
     }));
     const ml = Object.keys(M).sort((a, b) => M[b].n - M[a].n).slice(0, 8);
     if (ml.length) html += '<p style="margin:4px 0"><b>틀린 문제</b> (많이 틀린 순)</p>'
-      + table(['문제', '정답', '횟수'], ml.map(q => [esc_(q), esc_(M[q].a), M[q].n]));
+      + table(['문제', '정답', '아이가 쓴 답', '횟수'], ml.map(q => [esc_(q), esc_(M[q].a),
+        esc_(Object.keys(M[q].f).sort((x, y) => M[q].f[y] - M[q].f[x]).slice(0, 3).join(', ')), M[q].n]));
   });
 
   const range = days > 1 ? md_(dates[0]) + '~' + md_(dates[days - 1]) : md_(dates[0]);

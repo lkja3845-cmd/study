@@ -297,7 +297,7 @@ const store=()=>{try{localStorage.setItem('study-best',JSON.stringify(best));loc
 const wlist=()=>WR[`${S.w}-${S.s}`]||(WR[`${S.w}-${S.s}`]=[]);
 const addWrong=q=>{const L=wlist();L.push({...q,id:Date.now().toString(36)+r(100,999),u:q.u??S.l});if(L.length>30)L.shift();store()};
 const dropWrong=q=>{WR[`${S.w}-${S.s}`]=wlist().filter(x=>x.id!==q.id);store()};
-function startReview(){S.qs=shuf([...wlist()]).slice(0,10).map(q=>q.choices?{...q,choices:shuf([...q.choices])}:{...q});S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.got=null;S.rv=true;S.dy=false;busy=false;render()}
+function startReview(){S.qs=shuf([...wlist()]).slice(0,10).map(q=>q.choices?{...q,choices:shuf([...q.choices])}:{...q});S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=S.tl=Date.now();S.ac=0;S.done=false;S.got=null;S.rv=true;S.dy=false;busy=false;render()}
 let DAILY={};try{DAILY=JSON.parse(localStorage.getItem('study-daily'))||{}}catch(e){}
 const dayKey=()=>`${S.w}-${S.s}`,todayStr=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const dailyDone=()=>DAILY[dayKey()]?.date===todayStr();
@@ -336,14 +336,14 @@ function startDaily(){
   const L=CUR[S.w][S.s];RND=seeded(`${todayStr()}|${S.w}|${S.s}`);
   const seen=new Set(),qs=Array.from({length:10},(_,i)=>{const u=i%L.length;let q;for(let k=0;k<12;k++){q={...G[L[u][1]](),u};if(!seen.has(qKey(q)))break}seen.add(qKey(q));return q}).sort((a,b)=>a.u-b.u);
   RND=Math.random;
-  S.qs=qs;S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.got=null;S.rv=false;S.dy=true;busy=false;store();render();
+  S.qs=qs;S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=S.tl=Date.now();S.ac=0;S.done=false;S.got=null;S.rv=false;S.dy=true;busy=false;store();render();
 }
 const unit=()=>CUR[S.w][S.s][S.l];
 let busy=false,lastSaid='';
 
 const qKey=q=>[q.eq,q.t,q.e,q.ans,q.a,q.b,q.h,q.m].join('|');
 function uniqGen(g,n){const out=[],seen=new Set();for(let k=0;out.length<n&&k<n*12;k++){const q=g();if(seen.has(qKey(q)))continue;seen.add(qKey(q));out.push(q)}while(out.length<n)out.push(g());return out}
-function newRound(){S.qs=uniqGen(()=>G[unit()[1]](),10);S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=Date.now();S.done=false;S.got=null;S.rv=false;S.dy=false;busy=false;store();render()}
+function newRound(){S.qs=uniqGen(()=>G[unit()[1]](),10);S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=S.tl=Date.now();S.ac=0;S.done=false;S.got=null;S.rv=false;S.dy=false;busy=false;store();render()}
 
 /* ---- 그림 ---- */
 function frames(cells){
@@ -494,6 +494,7 @@ const sLabel=()=>{sbtn.textContent=soundOn?'소리 켬':'소리 끔';sbtn.setAtt
 sLabel();
 sbtn.addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('study-sound',soundOn?'on':'off')}catch(e){}sLabel();play('ok')});
 function judge(ok,btn){
+  {const t=Date.now();S.ac=(S.ac||0)+Math.min(t-(S.tl||t),60000);S.tl=t}  // 실제 푼 시간: 답할 때마다 직전 행동부터 최대 1분만 더함 (켜 두고 자리 비운 시간 제외)
   const q=S.qs[S.i],msg=$('msg');
   if(ok){
     busy=true;const first=S.tries===0;S.res[S.i]=first?1:2;if(first)S.stars++;if(S.rv&&first)dropWrong(q);
@@ -550,7 +551,7 @@ const saveQ=()=>{try{localStorage.setItem('study-q',JSON.stringify(pending))}cat
 function logRound(){
   const u=CUR[S.w][S.s][S.l],now=new Date(),fa=S.fa||[];
   const miss=S.qs.map((q,i)=>fa[i]===undefined?null:{q:qlabel(q),a:String(q.ans),f:String(fa[i]),re:S.res[i]===2}).filter(Boolean);
-  pending.push({id:`${now.getTime()}-${r(100,999)}`,w:S.w,s:S.s,unit:S.dy?'오늘의 문제':S.rv?'오답 노트':u[0],tag:S.rv||S.dy?'':u[2],rv:S.rv,stars:S.stars,total:S.qs.length,dur:Math.max(1,Math.round((Date.now()-(S.t0||Date.now()))/1000)),date:ymd(now),at:now.getTime(),miss,left:wlist().length});
+  pending.push({id:`${now.getTime()}-${r(100,999)}`,w:S.w,s:S.s,unit:S.dy?'오늘의 문제':S.rv?'오답 노트':u[0],tag:S.rv||S.dy?'':u[2],rv:S.rv,stars:S.stars,total:S.qs.length,dur:Math.max(1,Math.round((S.ac!=null?S.ac:Date.now()-(S.t0||Date.now()))/1000)),date:ymd(now),at:now.getTime(),miss,left:wlist().length});
   if(pending.length>200)pending.shift();
   const LL=loadLocal();LL.unshift(pending[pending.length-1]);try{localStorage.setItem('study-log',JSON.stringify(LL.slice(0,500)))}catch(e){}
   if(dbState==='none'){LOGS=loadLocal();if(!$('parent').hidden)renderParent()}
