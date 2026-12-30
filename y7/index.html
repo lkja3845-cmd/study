@@ -54,6 +54,20 @@ body.pv .lv,body.pv .goal,body.pv .play,body.pv .tgl .seg{display:none}
 .week i{display:block;width:70%;max-width:34px;background:var(--grn);border-radius:6px 6px 2px 2px;min-height:3px}
 .week .z i{background:var(--soft)}
 .week .td{font-weight:700;text-decoration:underline}
+body.rm .lv,body.rm .goal,body.rm .play,body.rm .tgl .seg,body.rm .note,body.rm .deco{display:none}
+.room{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin-top:14px;align-items:start}
+.scene{border:3px solid var(--edge);border-radius:28px;box-shadow:0 8px 0 var(--edge);overflow:hidden;background:var(--card);line-height:0}
+.scene svg{width:100%;height:auto;display:block}.scene .chr{cursor:pointer;transform-box:fill-box;transform-origin:50% 100%}.scene .chr.hop{animation:jump .6s ease-out}
+.scene .mo.happy,.scene .mo.oh{display:none}.scene .hop .mo.happy{display:inline}.scene .hop .mo.idle{display:none}
+.shop{background:var(--card);border:3px solid var(--edge);border-radius:24px;box-shadow:0 6px 0 var(--edge);padding:12px 14px}
+.shop .bal{display:flex;justify-content:space-between;align-items:center;font-size:22px;margin:0 0 10px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;border:3px solid var(--edge);border-radius:14px;background:var(--card);min-height:48px;font-size:18px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.itm{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.itm button{border:3px solid var(--soft);border-radius:16px;background:var(--card);padding:6px 2px;font-size:14px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:92px}
+.itm button b{font-size:34px;line-height:1.15;font-weight:400}.itm button b svg{width:40px;height:40px;display:block}.itm button small{font-size:14px;opacity:.85}
+.itm button.on{border-color:var(--grn);background:var(--soft)}.itm button.try{border-color:var(--org);border-style:dashed}.itm button.lock b{opacity:.6}
+.ask2{min-height:66px;margin-top:10px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center;font-size:18px;text-align:center}.ask2 .big{min-height:48px;padding:6px 18px}
+@media(max-width:760px),(orientation:portrait){.room{grid-template-columns:minmax(0,1fr)}.itm button b{font-size:44px}.itm button b svg{width:52px;height:52px}.itm button,.itm button small{font-size:17px}}
 .recent{background:var(--card);border:3px solid var(--edge);border-radius:24px;padding:6px 16px;margin-top:18px}
 .recent h3{font-size:22px;font-weight:400;margin:10px 0 4px}
 .row{border-top:2px dashed var(--soft);padding:10px 0}
@@ -221,6 +235,7 @@ h1{margin:0;font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02e
     </section>
     <section class="pad" id="pad" aria-label="답 입력"></section>
   </main>
+  <section id="room" class="room" hidden><div class="scene" id="scene"></div><div class="shop" id="shop"></div></section>
   <section id="parent" hidden>
     <div class="pv-h"><h2 id="pvh">오늘 공부했나요?</h2><p id="sync">기록을 불러오는 중…</p></div>
     <div class="kids" id="kids"></div>
@@ -425,10 +440,64 @@ function stkEnd(){const g=S.got;if(!g)return'';const b=$('end').querySelector('.
   const top=g.e?`<span class="e">${g.e}</span><span>스티커 받았어요! (${g.n}번째)</span>`:g.why==='cap'?`<span>오늘 스티커는 다 모았어요 (${STK_DAY}개) 내일 또 만나요!</span>`:`<span>별 7개 넘으면 스티커를 받아요</span>`;
   const x=[g.sk?`🔥 ${g.sk}일 연속 공부 중`:'',g.nb?`🏅 ${g.nb}일 연속 배지!`:'',g.full?'🎉 스티커판 완성!':'',S.up>0&&!S.rv&&!S.dy?(lvOf(S.w,S.s,S.l).lv===3?'🚀 다음 판부터 도전 문제예요!':'⬆️ 다음 판은 한 단계 위예요!'):''].filter(Boolean).join(' · ');
   b.insertAdjacentHTML('beforebegin',`<p class="got">${top}${x?`<span class="x">${x}</span>`:''}</p>`)}
-function updChip(){const c=$('stkb');if(!c)return;const t=stkOf(S.w),sk=streakOf(S.w);c.textContent=`🔥 ${sk}일 · ${THEME?THEME.icon:'⭐'} 스티커 ${t.n}`}
+function updChip(){const c=$('stkb');if(!c)return;const t=stkOf(S.w),sk=streakOf(S.w);c.textContent=THEME?`🏠 내 방 · ${THEME.icon} ${bal(t)} · 🔥 ${sk}일`:`🔥 ${sk}일 · ${THEME?THEME.icon:'⭐'} 스티커 ${t.n}`}
 function stkBoard(w){const t=STK[w]||{n:0,list:[],bs:0},k=t.n%STK_BOARD||(t.n?STK_BOARD:0),cur=t.list.slice(-k);
   return`<div class="stkb"><h4>스티커판 ${k}/${STK_BOARD}${t.n>=STK_BOARD?` · 완성한 판 ${Math.floor(t.n/STK_BOARD)}개`:''} · 모은 스티커 ${t.n}개</h4><div class="sgrid">${Array.from({length:STK_BOARD},(_,i)=>`<i>${cur[i]||''}</i>`).join('')}</div>
   <div class="bdg">${BADGE.map(b=>`<span class="${(t.bs||0)>=b?'':'off'}">🏅 ${b}일 연속</span>`).join('')}</div></div>`}
+/* ---- 내 방 꾸미기: 스티커를 선물로 바꿈. 모은 스티커 수(n)와 스티커판은 그대로, 쓴 수(sp)만 따로 셈 ---- */
+const bal=t=>Math.max(0,t.n-(t.sp||0)),SLOTS={wear:['hat','eye','dress','hand'],home:['wall','left','right','deco'],pal:['pet']},TABN={wear:'👗 옷',home:'🏠 방',pal:'🐾 친구'};
+/* [id, 자리, 그림, 이름, 스티커 수, 옷·벽지 색] */
+const ITEMS=!THEME?[]:[
+  ...(LOCK==='c1'?[['h1','hat','🌸','꽃 머리핀',1],['h2','hat','🎩','마술 모자',4],['h3','hat','🎓','박사 모자',6],['h4','hat','🌻','해바라기',3]]:[['h1','hat','🍓','딸기 머리핀',1],['h2','hat','👒','밀짚모자',4],['h3','hat','👑','공주 왕관',6],['h4','hat','🌷','튤립',3]]),
+  ['e1','eye','','동글 안경',2,'round'],['e2','eye','','하트 안경',5,'heart'],
+  ...(LOCK==='c1'?[['d1','dress','','보라 요정 옷',3,['#c9a4ff','#fff']],['d2','dress','','초록 숲 옷',5,['#8fdcb0','#ffe37a']],['d3','dress','','별밤 드레스',8,['#5b57b8','#ffe37a']]]:[['d1','dress','','딸기 원피스',3,['#ff7f9f','#fff']],['d2','dress','','하늘 원피스',5,['#9fd6ff','#fff']],['d3','dress','','레몬 드레스',8,['#ffe27a','#ff8fb3']]]),
+  ...(LOCK==='c1'?[['a1','hand','🎈','풍선',2],['a2','hand','🌟','별 지팡이',5],['a3','hand','📖','마법 책',4]]:[['a1','hand','🎈','풍선',2],['a2','hand','🍭','막대 사탕',3],['a3','hand','💐','꽃다발',5]]),
+  ...(LOCK==='c1'?[['w1','wall','','꽃밭',4,'meadow'],['w2','wall','','별밤',7,'night'],['w3','wall','','무지개',10,'rainbow']]:[['w1','wall','','구름 하늘',4,'cloud'],['w2','wall','','하트 방',7,'heart'],['w3','wall','','무지개',10,'rainbow']]),
+  ...(LOCK==='c1'?[['l1','left','🍄','버섯 의자',2],['l2','left','🌳','요정 나무',5],['l3','left','🎹','피아노',8]]:[['l1','left','🧸','곰 인형',2],['l2','left','🎂','케이크',5],['l3','left','🎠','회전목마',8]]),
+  ...(LOCK==='c1'?[['r1','right','🌷','튤립 화분',2],['r2','right','⛲','분수',6],['r3','right','🏰','요정 성',10]]:[['r1','right','🌷','튤립 화분',2],['r2','right','🎁','선물 상자',4],['r3','right','🏰','공주 성',10]]),
+  ['f1','deco','🎀','리본 장식',2],['f2','deco','🖼️','그림 액자',4],['f3','deco','🌙','달 장식',5],
+  ...(LOCK==='c1'?[['p1','pet','🦋','나비',3],['p2','pet','🐿️','다람쥐',6],['p3','pet','🦉','부엉이',8],['p4','pet','🦄','유니콘',15]]:[['p1','pet','🐥','병아리',3],['p2','pet','🐹','햄스터',6],['p3','pet','🐶','강아지',8],['p4','pet','🦄','유니콘',15]])];
+const RM={tab:'wear',tr:null,msg:''},item=id=>ITEMS.find(x=>x[0]===id);
+const GLS=(k,st)=>k==='heart'?`<g fill="#ff5f8f" fill-opacity=".45" stroke="${st}" stroke-width="2"><path d="M31 53c-14-9-8-18-2-15l2 2 2-2c6-3 12 6-2 15zM49 53c-14-9-8-18-2-15l2 2 2-2c6-3 12 6-2 15z"/></g>`:`<g fill="#fff" fill-opacity=".35" stroke="${st}" stroke-width="2.4"><circle cx="30" cy="44" r="8.5"/><circle cx="50" cy="44" r="8.5"/><path d="M38.5 43h3"/></g>`;
+const LINE=LOCK==='c1'?'#5a2a54':'#6b2440',FUR=LOCK==='c1'?'#ffd6ec':'#ffd6e4';
+const emo=(e,x,y,z)=>`<text x="${x}" y="${y}" font-size="${z}" text-anchor="middle" dominant-baseline="central">${e}</text>`;
+const headWear=on=>{const h=item(on.hat),e=item(on.eye);return(e?GLS(e[5],LINE):'')+(h?emo(h[2],h[4]<=3?(LOCK==='c1'?57:22):40,h[4]<=3?27:(LOCK==='c1'?13:22),h[4]<=3?17:27):'')};
+const DRESS=c=>`<path d="M31 66h18l13 38q-22 9-44 0z" fill="${c[0]}" stroke="${LINE}" stroke-width="2.6" stroke-linejoin="round"/><path d="M20.5 97q19.5 8 39 0" fill="none" stroke="${c[1]}" stroke-width="3"/><g fill="${c[1]}"><circle cx="33" cy="86" r="2"/><circle cx="46" cy="83" r="2"/><circle cx="40" cy="93" r="2"/></g>`;
+function chr(on){const d=item(on.dress),a=item(on.hand),b=THEME.mas.replace(/^<svg[^>]*>|<\/svg>$/g,'').replace(/<ellipse cx="40" cy="76"[^>]*>/,'');
+  return`<ellipse cx="40" cy="119" rx="24" ry="4" fill="#000" opacity=".14"/><g fill="${FUR}" stroke="${LINE}" stroke-width="2.6"><ellipse cx="32" cy="112" rx="7" ry="6"/><ellipse cx="48" cy="112" rx="7" ry="6"/>${d?'':'<ellipse cx="40" cy="88" rx="17" ry="22"/>'}</g>${d?DRESS(d[5]):`<ellipse cx="40" cy="92" rx="9" ry="12" fill="#fff" opacity=".7"/>`}
+  <g fill="${FUR}" stroke="${LINE}" stroke-width="2.6"><ellipse cx="20" cy="83" rx="5.5" ry="9" transform="rotate(35 20 83)"/><ellipse cx="60" cy="83" rx="5.5" ry="9" transform="rotate(-35 60 83)"/></g>${b}${headWear(on)}${a?emo(a[2],69,80,24):''}`}
+const WALLS={
+  base:()=>LOCK==='c1'?['#efe0ff','#d9c2f5','']:['#ffe3ec','#ffc9d8',''],
+  meadow:()=>['#d8f3ff','#9fdc9a',[60,150,240,330,420,520].map((x,i)=>emo(i%2?'🌼':'🌸',x,262,30)).join('')],
+  night:()=>['#3d3a86','#6a62b5',Array.from({length:22},(_,i)=>`<circle cx="${(i*97+30)%600}" cy="${(i*53+18)%230}" r="${i%3+1.5}" fill="#ffe99a"/>`).join('')],
+  cloud:()=>['#cfeeff','#ffe0ea',[[70,60],[210,40],[390,64],[530,44],[300,110]].map(([x,y])=>`<g fill="#fff"><circle cx="${x}" cy="${y}" r="20"/><circle cx="${x+22}" cy="${y+4}" r="16"/><circle cx="${x-22}" cy="${y+5}" r="15"/></g>`).join('')],
+  heart:()=>['#ffd0de','#ffb0c6',Array.from({length:24},(_,i)=>`<path transform="translate(${(i%8)*78+24+(i>7&&i<16?36:0)} ${Math.floor(i/8)*84+34})" d="M0 9c-14-9-8-18-2-15l2 2 2-2c6-3 12 6-2 15z" fill="#fff" opacity=".75"/>`).join('')],
+  rainbow:()=>['#e8f6ff','#ffe9b8',['#ff8f8f','#ffc06b','#ffe97a','#9be39b','#8fc6ff','#c9a4ff'].map((c,i)=>`<circle cx="300" cy="300" r="${262-i*20}" fill="none" stroke="${c}" stroke-width="20" opacity=".75"/>`).join('')]};
+function scene(on){const g=k=>item(on[k]),[wc,fc,wx]=WALLS[g('wall')?.[5]||'base']();
+  return`<svg viewBox="0 0 600 420" role="img" aria-label="내 방"><rect width="600" height="300" fill="${wc}"/>${wx}<rect y="285" width="600" height="135" fill="${fc}"/><path d="M0 285h600" stroke="${LINE}" stroke-width="3" opacity=".5"/>
+  <ellipse cx="300" cy="380" rx="150" ry="26" fill="#fff" opacity=".5"/>${g('deco')?emo(g('deco')[2],105,95,74):''}${g('left')?emo(g('left')[2],100,300,118):''}${g('right')?emo(g('right')[2],500,300,118):''}
+  <g transform="translate(200 92) scale(2.5)"><g class="chr" id="chr">${chr(on)}</g></g>${g('pet')?emo(g('pet')[2],432,366,66):''}</svg>`}
+const ICON=x=>x[2]||(x[1]==='eye'?`<svg viewBox="18 32 44 24">${GLS(x[5],LINE)}</svg>`:x[1]==='dress'?`<svg viewBox="14 62 52 50">${DRESS(x[5])}</svg>`:`<svg viewBox="0 0 600 420"><rect width="600" height="300" fill="${WALLS[x[5]]()[0]}"/>${WALLS[x[5]]()[2]}<rect y="285" width="600" height="135" fill="${WALLS[x[5]]()[1]}"/></svg>`);
+const saveStk=()=>{try{localStorage.setItem('study-stk',JSON.stringify(STK))}catch(e){}};
+function dressMas(){if(!THEME)return;const on=stkOf(LOCK).on||{};$('mas').innerHTML=THEME.mas.replace(/<\/svg>$/,headWear(on)+'</svg>')}
+function renderRoom(){
+  const t=stkOf(LOCK),own=t.own||(t.own=[]),on=t.on||(t.on={}),x=RM.tr&&item(RM.tr),b=bal(t);
+  $('scene').innerHTML=scene(x?{...on,[x[1]]:x[0]}:on);
+  $('shop').innerHTML=`<p class="bal"><span>쓸 수 있는 스티커 ${THEME.icon} ${b}개</span></p><div class="tabs">${Object.keys(SLOTS).map(k=>`<button data-tab="${k}" aria-pressed="${k===RM.tab}">${TABN[k]}</button>`).join('')}</div>
+  <div class="itm">${ITEMS.filter(i=>SLOTS[RM.tab].includes(i[1])).map(i=>{const o=own.includes(i[0]),w=on[i[1]]===i[0];return`<button data-it="${i[0]}" class="${w?'on':''}${RM.tr===i[0]?' try':''}${o||b>=i[4]?'':' lock'}"><b>${ICON(i)}</b>${i[3]}<small>${o?w?'✔ 쓰는 중':'내 것':`${THEME.icon} ${i[4]}`}</small></button>`}).join('')}</div>
+  <div class="ask2" aria-live="polite">${x?b>=x[4]?`<span>${x[3]}, 스티커 ${x[4]}개로 바꿀까요?</span><button class="big" id="buy">바꾸기</button><button class="big alt" id="nobuy">아니요</button>`:`<span>스티커 ${x[4]-b}개만 더 모으면 돼요!</span><button class="big" id="study">공부하러 가기</button>`:RM.msg||'갖고 싶은 것을 눌러 봐요. 미리 볼 수 있어요'}</div>`;
+}
+$('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=stkOf(LOCK);RM.msg='';
+  if(b.dataset.tab){RM.tab=b.dataset.tab;RM.tr=null}
+  else if(b.dataset.it){const x=item(b.dataset.it);if(t.own.includes(x[0])){RM.tr=null;if(t.on[x[1]]===x[0])delete t.on[x[1]];else t.on[x[1]]=x[0];saveStk();dressMas()}
+    else{RM.tr=x[0];const n=x[4]-bal(t);if(soundOn)speak(n>0?`${x[3]}. 스티커 ${n}개만 더 모으면 돼요.`:`${x[3]}. 스티커 ${x[4]}개로 바꿀까요?`)}}
+  else if(b.id==='buy'){const x=item(RM.tr);if(x&&!t.own.includes(x[0])&&bal(t)>=x[4]){t.sp=(t.sp||0)+x[4];t.own.push(x[0]);t.on[x[1]]=x[0];RM.tr=null;RM.msg='🎉 내 것이 됐어요!';saveStk();dressMas();updChip();play('end');renderRoom();$('chr').classList.add('hop');return}}
+  else if(b.id==='nobuy')RM.tr=null;
+  else if(b.id==='study'){location.hash='';return}
+  renderRoom()});
+$('scene').addEventListener('click',e=>{const c=e.target.closest('#chr');if(!c)return;c.classList.remove('hop');void c.getBoundingClientRect();c.classList.add('hop');play('ok');if(soundOn)speak(pick(['안녕! 반가워!','오늘도 같이 공부하자!','예쁘게 꾸며 줘서 고마워!']))});
+$('scene').addEventListener('animationend',()=>$('chr')?.classList.remove('hop'));
+dressMas();
 function startDaily(){
   RND=seeded(`${todayStr()}|${S.w}|${S.s}`);
   const seen=new Set(),qs=dailyUnits(S.w,S.s).map(u=>{let q;for(let k=0;k<12;k++){q={...make(S.w,S.s,u),u};if(!seen.has(qKey(q)))break}seen.add(qKey(q));return q}).sort((a,b)=>a.u-b.u);
@@ -710,12 +779,12 @@ function renderParent(){
     :'<p class="empty">아직 기록이 없어요. 아이 기기에서 한 판을 끝내면 여기에 나타나요.</p>';
 }
 function showParent(){
-  const on=location.hash==='#parent';
-  document.body.classList.toggle('pv',on);$('parent').hidden=!on;$('pbtn').textContent=on?'공부하기로':LOCK?'학습 기록':'보호자';
+  const on=location.hash==='#parent',rm=!!THEME&&location.hash==='#room';document.body.classList.toggle('rm',rm);$('room').hidden=!rm;if(rm){RM.tr=null;RM.msg='';renderRoom()}
+  document.body.classList.toggle('pv',on);$('parent').hidden=!on;$('pbtn').textContent=on||rm?'공부하기로':LOCK?'학습 기록':'보호자';
   if(on)renderParent();
 }
-$('stkb').addEventListener('click',()=>{location.hash='parent';showParent()});
-$('pbtn').addEventListener('click',()=>{location.hash=location.hash==='#parent'?'':'parent';showParent()});
+$('stkb').addEventListener('click',()=>{location.hash=THEME?'room':'parent';showParent()});
+$('pbtn').addEventListener('click',()=>{location.hash=/^#(parent|room)$/.test(location.hash)?'':'parent';showParent()});
 window.addEventListener('hashchange',showParent);
 if(LOCK)$('pvh').textContent='나의 학습 기록';
 showParent();syncNote();
