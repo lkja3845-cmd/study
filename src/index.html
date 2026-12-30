@@ -402,7 +402,19 @@ const store=()=>{try{localStorage.setItem('study-best',JSON.stringify(best));loc
 const wlist=()=>WR[`${S.w}-${S.s}`]||(WR[`${S.w}-${S.s}`]=[]);
 const addWrong=q=>{const L=wlist();L.push({...q,id:Date.now().toString(36)+r(100,999),u:q.u??S.l});if(L.length>30)L.shift();store()};
 const dropWrong=q=>{WR[`${S.w}-${S.s}`]=wlist().filter(x=>x.id!==q.id);store()};
-function startReview(){S.qs=shuf([...wlist()]).slice(0,10).map(q=>q.choices?{...q,choices:shuf([...q.choices])}:{...q});S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=S.tl=Date.now();S.ac=0;S.done=false;S.got=null;S.rv=true;S.dy=false;busy=false;render()}
+/* ---- 풀던 판 이어 하기: 답할 때마다 저장. 오답 노트·다른 단원에 다녀오거나 앱을 꺼도 같은 판이 이어짐 ---- */
+let PART={},NT=0;try{PART=JSON.parse(localStorage.getItem('study-part'))||{}}catch(e){}
+const savePart=()=>{try{localStorage.setItem('study-part',JSON.stringify(PART))}catch(e){}};
+const pKey=u=>`${S.w}-${S.s}-${u}`,partOf=u=>{const p=PART[pKey(u)];return p&&(u!=='d'||p.day===todayStr())?p:null};
+const later=ms=>{clearTimeout(NT);NT=setTimeout(next,ms)};
+function keepRound(){if(S.rv)return;const done=S.res[S.i]!==undefined;
+  PART[pKey(S.dy?'d':S.l)]={day:todayStr(),qs:S.qs,i:S.i+(done?1:0),tries:done?0:S.tries,stars:S.stars,res:S.res,fa:S.fa,ac:S.ac,lv:S.lv};savePart()}
+function resume(u){clearTimeout(NT);const p=partOf(u);if(!p)return false;
+  const{day,...q}=JSON.parse(JSON.stringify(p));q.res=q.res.map(x=>x??undefined);q.fa=(q.fa||[]).map(x=>x??undefined);
+  Object.assign(S,q,{cur:'',done:false,got:null,rv:false,dy:u==='d',up:0,t0:Date.now(),tl:Date.now()});busy=false;store();
+  if(S.i>=S.qs.length){S.i=S.qs.length-1;next()}else render();return true}
+const goBack=()=>S.from==='d'&&partOf('d')?startDaily():newRound();
+function startReview(){clearTimeout(NT);if(!S.rv)S.from=S.dy?'d':S.l;S.qs=shuf([...wlist()]).slice(0,10).map(q=>q.choices?{...q,choices:shuf([...q.choices])}:{...q});S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=S.tl=Date.now();S.ac=0;S.done=false;S.got=null;S.rv=true;S.dy=false;busy=false;render()}
 let DAILY={};try{DAILY=JSON.parse(localStorage.getItem('study-daily'))||{}}catch(e){}
 const dayKey=()=>`${S.w}-${S.s}`,todayStr=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const dailyDone=()=>DAILY[dayKey()]?.date===todayStr();
@@ -492,6 +504,7 @@ $('scene').addEventListener('click',e=>{const c=e.target.closest('#chr');if(!c)r
 $('scene').addEventListener('animationend',()=>$('chr')?.classList.remove('hop'));
 dressMas();
 function startDaily(){
+  if(resume('d'))return;
   RND=seeded(`${todayStr()}|${S.w}|${S.s}`);
   const seen=new Set(),qs=dailyUnits(S.w,S.s).map(u=>{let q;for(let k=0;k<12;k++){q={...make(S.w,S.s,u),u};if(!seen.has(qKey(q)))break}seen.add(qKey(q));return q}).sort((a,b)=>a.u-b.u);
   RND=Math.random;
@@ -502,7 +515,7 @@ let busy=false,lastSaid='';
 
 const qKey=q=>[q.eq,q.t,q.e,q.ans,q.a,q.b,q.h,q.m,q.type==='ch'?q.cells:''].join('|');
 function uniqGen(g,n){const out=[],seen=new Set();for(let k=0;out.length<n&&k<n*12;k++){const q=g();if(seen.has(qKey(q)))continue;seen.add(qKey(q));out.push(q)}while(out.length<n)out.push(g());return out}
-function newRound(){S.qs=uniqGen(()=>make(S.w,S.s,S.l),10);S.lv=lvOf(S.w,S.s,S.l).lv;S.up=0;S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=S.tl=Date.now();S.ac=0;S.done=false;S.got=null;S.rv=false;S.dy=false;busy=false;store();render()}
+function newRound(){if(resume(S.l))return;S.qs=uniqGen(()=>make(S.w,S.s,S.l),10);S.lv=lvOf(S.w,S.s,S.l).lv;S.up=0;S.i=0;S.cur='';S.tries=0;S.stars=0;S.res=[];S.fa=[];S.t0=S.tl=Date.now();S.ac=0;S.done=false;S.got=null;S.rv=false;S.dy=false;busy=false;store();render()}
 
 /* ---- 그림 ---- */
 const hints=q=>q.step&&!S.tries?Math.min(q.t.length,1+hp(q)):q.t.length;
@@ -575,7 +588,7 @@ function pic(q){
 function render(){
   for(const b of $('who').children)b.setAttribute('aria-pressed',b.dataset.w===S.w);
   for(const b of $('subj').children)b.setAttribute('aria-pressed',b.dataset.s===S.s);
-  $('lv').innerHTML=`<button data-dy="1" class="dy" aria-pressed="${!!S.dy}">오늘의 문제<small>${dailyDone()?`끝! ★${DAILY[dayKey()].stars}`:'아직 안 했어요'}</small></button>`+CUR[S.w][S.s].map((v,i)=>{const bk=best[`${S.w}-${S.s}-${i}`];return`<button data-l="${i}" aria-pressed="${i===S.l&&!S.rv&&!S.dy}">${v[0]}<small>${v[2]}${bk!=null?` · 최고 ${bk}★`:''}</small></button>`}).join('')+(wlist().length?`<button data-rv="1" class="rv" aria-pressed="${S.rv}">오답 노트<small>${wlist().length}문제 남음</small></button>`:'');
+  $('lv').innerHTML=`<button data-dy="1" class="dy" aria-pressed="${!!S.dy}">오늘의 문제<small>${dailyDone()?`끝! ★${DAILY[dayKey()].stars}`:partOf('d')?`푸는 중 ${Math.min(partOf('d').i+1,10)}/10`:'아직 안 했어요'}</small></button>`+CUR[S.w][S.s].map((v,i)=>{const bk=best[`${S.w}-${S.s}-${i}`];return`<button data-l="${i}" aria-pressed="${i===S.l&&!S.rv&&!S.dy}">${v[0]}<small>${v[2]}${partOf(i)?` · 푸는 중 ${Math.min(partOf(i).i+1,10)}/10`:bk!=null?` · 최고 ${bk}★`:''}</small></button>`}).join('')+(wlist().length?`<button data-rv="1" class="rv" aria-pressed="${S.rv}">오답 노트<small>${wlist().length}문제 남음</small></button>`:'');
   $('goal').textContent=S.dy?'오늘의 문제: 나에게 딱 맞춘 10문제. 날짜가 바뀌면 새 문제가 나와요.':S.rv?'전에 틀린 문제를 다시 풀어요. 처음에 바로 맞히면 오답 노트에서 빠져요.':(S.lv===3?'🚀 도전 문제 · ':'')+'배우는 것: '+unit()[3];
   $('prog').innerHTML=Array.from({length:S.qs.length},(_,i)=>`<i class="${S.res[i]===1?'ok':S.res[i]===2?'re':S.res[i]===0?'miss':i===S.i&&!S.done?'now':''}"></i>`).join('');
   $('eq').hidden=$('figbox').hidden=$('talk').hidden=S.done;$('end').hidden=!S.done;
@@ -590,7 +603,7 @@ function render(){
   $('msg').textContent=!q.hide&&q.k==='mul'||!q.hide&&q.k==='fr'&&q.hint&&q.cells.includes('x')?q.hint:S.rv||S.dy?`${S.dy?'오늘의 문제':'오답 노트'} · ${CUR[S.w][S.s][q.u]?.[0]??''}`:'';
   const pad=$('pad');
   if(q.type==='num'){pad.className='pad';pad.innerHTML=['1','2','3','4','5','6','7','8','9','del','0','ok'].map(k=>`<button data-k="${k}" class="${k==='ok'?'ok':k==='del'?'del':''}">${k==='del'?'지우기':k==='ok'?'확인':k}</button>`).join('')}
-  else{pad.className='pad ch'+(q.choices.some(c=>[...String(c)].length>7)?' long':'');pad.innerHTML=q.choices.map((c,i)=>`<button data-c="${i}" class="${[...c].length===1?'one':''}">${c}</button>`).join('')}
+  else{pad.className='pad ch'+(q.choices.some(c=>[...String(c)].length>7)?' long':'');pad.innerHTML=q.choices.map((c,i)=>`<button data-c="${i}" class="${[...c].length===1?'one':''}${S.tries&&S.fa?.[S.i]===c?' no':''}"${S.tries&&S.fa?.[S.i]===c?' disabled':''}>${c}</button>`).join('')}
 }
 function renderEnd(){
   const n=wlist().length;
@@ -606,9 +619,9 @@ function renderEnd(){
     $('end').innerHTML=`<h2>${S.qs.length}문제 중 ${S.stars}개 바로 맞혔어요!</h2>
   <div class="stars">${S.qs.map((_,i)=>`<span class="${i<S.stars?'on':''}">★</span>`).join('')}</div>
   <p>${n?`오답 노트에 ${n}문제 남았어요`:'오답 노트를 모두 비웠어요!'}</p>
-  <div class="btns">${n?`<button class="big" id="rvA">남은 오답 다시 (${n})</button>`:''}<button class="big alt" id="back">단계로 돌아가기</button></div>`;
+  <div class="btns">${n?`<button class="big" id="rvA">남은 오답 다시 (${n})</button>`:''}<button class="big${partOf(S.from)?'':' alt'}" id="back">${partOf(S.from)?'풀던 판 이어서 하기':'단계로 돌아가기'}</button></div>`;
     if(n)$('rvA').onclick=startReview;
-    $('back').onclick=newRound;return;
+    $('back').onclick=goBack;return;
   }
   const key=`${S.w}-${S.s}-${S.l}`,list=CUR[S.w][S.s],nxt=S.l<list.length-1;
   $('end').innerHTML=`<h2>${S.stars}개 바로 맞혔어요!</h2>
@@ -622,7 +635,7 @@ function renderEnd(){
 function setSlot(cls){const s=$('slot');if(!s)return;s.textContent=S.cur||'?';if(cls){s.classList.remove(cls);void s.offsetWidth;s.classList.add(cls)}}
 function next(){
   S.i++;S.cur='';S.tries=0;busy=false;mascot('');
-  if(S.i>=S.qs.length){S.done=true;play('end');logRound();S.got=earnSticker();if(S.dy){DAILY[dayKey()]={date:todayStr(),stars:Math.max(dailyDone()?DAILY[dayKey()].stars:0,S.stars)};try{localStorage.setItem('study-daily',JSON.stringify(DAILY))}catch(e){}}
+  if(S.i>=S.qs.length){S.done=true;if(!S.rv){delete PART[pKey(S.dy?'d':S.l)];savePart()}play('end');logRound();S.got=earnSticker();if(S.dy){DAILY[dayKey()]={date:todayStr(),stars:Math.max(dailyDone()?DAILY[dayKey()].stars:0,S.stars)};try{localStorage.setItem('study-daily',JSON.stringify(DAILY))}catch(e){}}
   if(S.rv||S.dy){render();return}const key=`${S.w}-${S.s}-${S.l}`;best[key]=Math.max(best[key]??0,S.stars);store();S.up=lvRecord(S.w,S.s,S.l,S.stars)}
   render();
 }
@@ -663,9 +676,9 @@ function judge(ok,btn){
     busy=true;const first=S.tries===0;S.res[S.i]=first?1:2;if(first)S.stars++;if(S.rv&&first)dropWrong(q);
     msg.textContent=q.fix?`정답! ${q.ans} → ${q.fix}${first?' ★':''}`:first&&q.step&&!hp(q)?'힌트 하나로 맞혔어요! 대단해요 ★':first&&q.hide&&!hp(q)?'그림 없이 풀었어요! 멋져요 ★':first?pick(PRAISE)+' ★':'다시 해서 맞혔어요! 오답 노트에 담아 둘게요';mascot('yay');play('ok');if(S.s==='k'&&q.after)setTimeout(()=>speak(q.after),350);if(q.k==='lis'||q.k==='quiz')$('pic').innerHTML=`<div class="emo pop">${q.e}</div>`;
     if(btn)btn.classList.add('yes');else setSlot('pop');
-    setTimeout(next,q.k==='lis'||q.k==='quiz'?1600:900);
+    keepRound();later(q.k==='lis'||q.k==='quiz'?1600:900);
   }else if(++S.tries<2){
-    S.fa=S.fa||[];S.fa[S.i]=btn?q.choices[btn.dataset.c]:S.cur;if(!S.rv)addWrong(q);
+    S.fa=S.fa||[];S.fa[S.i]=btn?q.choices[btn.dataset.c]:S.cur;if(!S.rv)addWrong(q);keepRound();
     if(q.hide||q.step)$('pic').innerHTML=pic(q);msg.textContent='앗, 다시 해 볼까? '+(q.hint||'');mascot('hmm');play('no');if(q.wsay&&soundOn)setTimeout(()=>speak(q.wsay),400);
     if(btn){btn.classList.add('no');btn.disabled=true}else{S.cur='';setSlot()}
     const c=$('card');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
@@ -673,7 +686,7 @@ function judge(ok,btn){
     busy=true;S.res[S.i]=0;msg.textContent=q.fix?`${q.ans} → ${q.fix} 이렇게 써요. 다음엔 맞힐 수 있어요!`:`정답은 ${q.ans}. 다음엔 맞힐 수 있어요!`;if(q.k==='lis'||q.k==='quiz')$('pic').innerHTML=`<div class="emo pop">${q.e}</div>`;mascot('hmm');play('no');
     if(btn){for(const b of $('pad').children)if(q.choices[b.dataset.c]===q.ans)b.classList.add('yes')}
     else{S.cur=String(q.ans);setSlot();$('slot').classList.add('show')}
-    setTimeout(next,1900);
+    keepRound();later(1900);
   }
 }
 function press(k){
@@ -690,7 +703,7 @@ function choose(i){
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)press(b.dataset.k);else choose(+b.dataset.c)});
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.w===S.w)return;S.w=b.dataset.w;S.l=0;dailyDone()?newRound():startDaily()});
 $('subj').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.s===S.s)return;S.s=b.dataset.s;S.l=0;dailyDone()?newRound():startDaily()});
-$('lv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rv){startReview();return}if(b.dataset.dy){startDaily();return}S.l=+b.dataset.l;newRound()});
+$('lv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy&&S.i===S.qs.length-1)return;if(b.dataset.rv){startReview();return}if(b.dataset.dy){startDaily();return}S.l=+b.dataset.l;newRound()});
 document.addEventListener('keydown',e=>{
   if(S.done)return;const q=S.qs[S.i];
   if(q.type==='num'){
